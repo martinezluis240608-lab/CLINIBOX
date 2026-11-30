@@ -40,7 +40,6 @@ return function (Router $router): void {
     $router->get('/medico/login_medico.html', [AuthController::class, 'login']);
     $router->get('/auth/login.html', [AuthController::class, 'login']);
     $router->post('/login', [AuthController::class, 'attempt']);
-    $router->post('/registro', [AuthController::class, 'registerPatient']);
     $router->post('/logout', [AuthController::class, 'logout']);
 
     // Presentaciones públicas de médicos
@@ -117,8 +116,9 @@ return function (Router $router): void {
     $router->post('/admin/productos/guardar', [AdminController::class, 'saveProduct']);
     $router->get('/admin/inventario', [AdminController::class, 'inventory']);
     $router->post('/admin/inventario/ajustar', [AdminController::class, 'adjustStock']);
+    $router->get('/admin/pacientes', [AdminController::class, 'patients']);
+    $router->post('/admin/pacientes', [AdminController::class, 'createPatient']);
     $router->get('/admin/administradores', [AdminController::class, 'administrators']);
-    $router->post('/admin/administradores', [AdminController::class, 'createAdministrator']);
     $router->get('/admin/configurar', [AdminController::class, 'setup']);
     $router->post('/admin/configurar', [AdminController::class, 'createFirstAdministrator']);
 };

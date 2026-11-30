@@ -51,6 +51,19 @@ class User extends Model
         return $statement->fetchAll();
     }
 
+    public function patients(): array
+    {
+        $statement = $this->db->query(
+            "SELECT u.id AS user_id, p.id AS patient_id, u.nombre, u.email, p.telefono, u.created_at
+             FROM usuarios u
+             INNER JOIN pacientes p ON p.usuario_id = u.id
+             WHERE u.rol = 'paciente' AND u.estado = 'activo'
+             ORDER BY u.nombre, u.id"
+        );
+
+        return $statement->fetchAll();
+    }
+
     public function createAdmin(string $name, string $email, string $password): void
     {
         $statement = $this->db->prepare(

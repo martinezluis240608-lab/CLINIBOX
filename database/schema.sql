@@ -17,11 +17,15 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `password` VARCHAR(255) NOT NULL,
   `rol` ENUM('paciente','medico','farmacia','admin') NOT NULL,
   `estado` ENUM('activo','inactivo','bloqueado') NOT NULL DEFAULT 'activo',
+  `admin_activo_unico` TINYINT GENERATED ALWAYS AS (
+    CASE WHEN `rol` = 'admin' AND `estado` = 'activo' THEN 1 ELSE NULL END
+  ) STORED,
   `ultimo_acceso` DATETIME NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_usuarios_email` (`email`),
+  UNIQUE KEY `uq_usuarios_admin_activo_unico` (`admin_activo_unico`),
   KEY `idx_usuarios_rol_estado` (`rol`,`estado`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

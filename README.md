@@ -7,10 +7,10 @@ Aplicación clínica en PHP con arquitectura MVC, preparada para ejecutarse con 
 1. Copia el proyecto en `C:\xampp\htdocs\CLINIBOX` e inicia Apache y MySQL en XAMPP.
 2. Abre phpMyAdmin en `http://localhost/phpmyadmin` y usa **Importar** para cargar `database/schema.sql`. El archivo crea la base `clinibox`, sus tablas, llaves foráneas e índices. No agrega usuarios, pacientes ni productos ficticios, y no borra tablas ni datos existentes.
 3. Si existe una base anterior llamada `clinibox_db`, importa también `database/migrations/20261126_import_legacy_clinibox_db.sql` para conservar sus cuentas, perfiles y citas.
-4. En bases que ya existían, importa `database/migrations/20261126_add_patient_emergency_relationship.sql` y `database/migrations/20261126_add_recipe_diagnosis.sql` para agregar los campos nuevos del perfil y las recetas.
+4. En bases que ya existían, importa `database/migrations/20261126_add_patient_emergency_relationship.sql`, `database/migrations/20261126_add_recipe_diagnosis.sql` y `database/migrations/20261130_enforce_single_active_admin.sql` para actualizar perfiles, recetas y limitar a un administrador activo.
 5. Si tu MySQL usa credenciales distintas a las de XAMPP (`root` sin contraseña), configura los valores `CLINIBOX_DB_HOST`, `CLINIBOX_DB_PORT`, `CLINIBOX_DB_NAME`, `CLINIBOX_DB_USER` y `CLINIBOX_DB_PASSWORD` en el entorno de PHP/Apache. También puedes ajustar los valores predeterminados en `app/config/app.php`.
 6. Abre `http://localhost/CLINIBOX/public/`. Apache debe tener habilitado `mod_rewrite` para rutas como `/login` y `/dashboard`; `public/.htaccess` contiene las reglas.
-7. En una instalación nueva, crea la primera cuenta de administrador desde `/admin/configurar` y luego inicia sesión. Desde **Registrar**, cualquier persona puede crear una cuenta de paciente o médico sin aprobación de administrador.
+7. En una instalación nueva, crea la primera cuenta administradora desde `/admin/configurar`. Después, inicia sesión y da de alta las cuentas de pacientes desde **Pacientes** en el panel. No hay registro público ni creación de administradores adicionales.
 
 La aplicación abre una conexión PDO con MySQL de forma diferida al primer acceso a un modelo. La configuración central está en `app/config/app.php` y `app/config/Database.php`; usa consultas preparadas, `utf8mb4`, excepciones PDO y transacciones para las operaciones de inventario.
 
@@ -35,7 +35,7 @@ Las relaciones usan claves foráneas con reglas de borrado explícitas. Los regi
 
 ## Cuentas
 
-El acceso valida las credenciales contra `usuarios`; no existen cuentas de demostración. El formulario **Registrar** crea una cuenta persistente en `usuarios` y su perfil en `pacientes` o `medicos` dentro de una transacción. Las contraseñas se guardan con `password_hash` de PHP. El registro médico solicita cédula profesional y especialidad, pero no verifica esos datos con una autoridad externa.
+El acceso valida las credenciales contra `usuarios`; no existen cuentas de demostración. El administrador crea cuentas de pacientes y su perfil en `pacientes` dentro de una transacción. La base de datos impide que haya dos administradores activos y las contraseñas se guardan con `password_hash` de PHP. Los médicos existentes conservan sus accesos y funciones clínicas.
 
 ## Estructura
 

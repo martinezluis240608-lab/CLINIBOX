@@ -32,7 +32,7 @@
                 </a>
                 <a class="admin-stat-card admin-stat-link" href="admin/administradores">
                     <span class="admin-stat-icon icon-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.5 3.5 0 0 1 0 6.7m2 2.2a5.8 5.8 0 0 1 3.2 5.2"/></svg></span>
-                    <span class="admin-stat-label">Accesos</span><strong>Administradores</strong><small>Gestiona tu equipo <span aria-hidden="true">→</span></small>
+                    <span class="admin-stat-label">Acceso</span><strong>Administrador principal</strong><small>Una sola cuenta activa <span aria-hidden="true">→</span></small>
                 </a>
             </section>
 

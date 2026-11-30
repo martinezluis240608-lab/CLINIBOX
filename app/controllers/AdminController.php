@@ -122,6 +122,56 @@ class AdminController extends Controller
         $this->view('administador_tienda/inventario');
     }
 
+    public function patients(): void
+    {
+        $this->requireRole(['admin']);
+
+        $this->view('administador_tienda/pacientes', [
+            'patients' => (new User())->patients(),
+            'csrfToken' => $this->csrfToken(),
+            'adminName' => \auth_user()['name'] ?? 'Administrador',
+            'success' => \flash('success'),
+            'error' => \flash('error'),
+        ]);
+    }
+
+    public function createPatient(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+
+        $name = trim(strip_tags($this->postString('nombre')));
+        $email = strtolower($this->postString('email'));
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['confirmar_password'] ?? '';
+
+        if (
+            $name === '' || mb_strlen($name, 'UTF-8') > 120 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160 ||
+            !is_string($password) || strlen($password) < 12 || strlen($password) > 200 ||
+            !is_string($confirmation) || $password !== $confirmation
+        ) {
+            \set_flash('error', 'Revisa los datos. La contraseña debe tener al menos 12 caracteres y coincidir con su confirmación.');
+            $this->redirect('/admin/pacientes');
+        }
+
+        try {
+            (new User())->createPatientAccount($name, $email, $password);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                \set_flash('error', 'Ya existe una cuenta registrada con ese correo.');
+                $this->redirect('/admin/pacientes');
+            }
+
+            error_log('CliniBox admin patient creation DB: ' . $exception->getMessage());
+            \set_flash('error', 'No se pudo guardar el paciente. Revisa la conexión a la base de datos e inténtalo de nuevo.');
+            $this->redirect('/admin/pacientes');
+        }
+
+        \set_flash('success', 'La cuenta del paciente y su perfil se guardaron en la base de datos.');
+        $this->redirect('/admin/pacientes');
+    }
+
     public function inventoryData(): void
     {
         $this->requireRole(['admin']);
@@ -198,37 +248,6 @@ class AdminController extends Controller
         ]);
     }
 
-    public function createAdministrator(): void
-    {
-        $this->requireRole(['admin']);
-        $this->verifyCsrfToken();
-        $name = $this->postString('nombre');
-        $email = filter_var($this->postString('email'), FILTER_VALIDATE_EMAIL);
-        $password = $_POST['password'] ?? '';
-
-        if (
-            $name === '' || strlen($name) > 120 || !$email || strlen($email) > 160 ||
-            !is_string($password) || strlen($password) < 12
-        ) {
-            \set_flash('error', 'Escribe un nombre y correo válidos; la contraseña debe tener al menos 12 caracteres.');
-            $this->redirect('/admin/administradores');
-        }
-
-        try {
-            (new User())->createAdmin($name, $email, $password);
-        } catch (PDOException $exception) {
-            if ($exception->getCode() === '23000') {
-                \set_flash('error', 'Ya existe una cuenta con ese correo.');
-                $this->redirect('/admin/administradores');
-            }
-
-            throw $exception;
-        }
-
-        \set_flash('success', 'La cuenta de administrador fue creada.');
-        $this->redirect('/admin/administradores');
-    }
-
     public function setup(): void
     {
         $users = new User();
@@ -278,7 +297,12 @@ class AdminController extends Controller
             $users->createAdmin($name, $email, $password);
         } catch (PDOException $exception) {
             if ($exception->getCode() === '23000') {
-                \set_flash('error', 'Ese correo ya tiene una cuenta registrada.');
+                \set_flash(
+                    'error',
+                    $users->countActiveAdmins() > 0
+                        ? 'Ya existe un administrador activo. Inicia sesión con esa cuenta.'
+                        : 'Ese correo ya tiene una cuenta registrada.'
+                );
                 $this->redirect('/admin/configurar');
             }
 
