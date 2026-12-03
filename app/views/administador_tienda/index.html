@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="es">
-<?php $pageTitle = 'Panel de control'; require __DIR__ . '/head.php'; ?>
+{{>head}}
 <body class="admin-body" data-admin-page="summary">
 <div class="admin-shell">
-    <?php $section = 'summary'; require __DIR__ . '/sidebar.php'; ?>
+    {{>sidebar}}
 
     <main class="admin-main">
         <div class="admin-content">
-            <?php $breadcrumb = 'Resumen'; require __DIR__ . '/topbar.php'; ?>
+            {{>topbar}}
             <header class="admin-page-heading">
                 <div>
                     <p class="admin-eyebrow">Resumen</p>

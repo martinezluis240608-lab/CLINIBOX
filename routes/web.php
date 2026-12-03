@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\AdminController;
+use App\Controllers\StoreAdminController;
 use App\Controllers\FarmaciaController;
 use App\Controllers\AuthController;
 use App\Controllers\ClinicController;
@@ -107,6 +108,17 @@ return function (Router $router): void {
     // Dashboard & Admin
     $router->get('/dashboard', [DashboardController::class, 'index']);
     $router->get('/admin', [AdminController::class, 'index']);
+    $router->get('/admin/ventas', [StoreAdminController::class, 'sales']);
+    $router->post('/admin/ventas', [StoreAdminController::class, 'saveSale']);
+    $router->get('/admin/clientes', [StoreAdminController::class, 'clients']);
+    $router->post('/admin/clientes', [StoreAdminController::class, 'saveClient']);
+    $router->get('/admin/compras-gastos', [StoreAdminController::class, 'purchasing']);
+    $router->post('/admin/compras-gastos/compras', [StoreAdminController::class, 'savePurchase']);
+    $router->post('/admin/compras-gastos/gastos', [StoreAdminController::class, 'saveExpense']);
+    $router->get('/admin/reportes', [StoreAdminController::class, 'reports']);
+    $router->get('/admin/facturacion', [StoreAdminController::class, 'invoices']);
+    $router->get('/admin/facturacion/comprobante', [StoreAdminController::class, 'receipt']);
+    $router->get('/admin/empleados-ia', [StoreAdminController::class, 'restock']);
     $router->get('/admin/api/resumen', [AdminController::class, 'summary']);
     $router->get('/admin/api/productos', [AdminController::class, 'productsData']);
     $router->get('/admin/api/inventario', [AdminController::class, 'inventoryData']);

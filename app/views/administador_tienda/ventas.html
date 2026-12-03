@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="ventas">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading">
+            <div><h1>Ventas</h1><p class="admin-page-description">Registra ventas con los productos y precios del inventario.</p></div>
+        </header>
+        {{>feedback}}
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Nueva venta</h2></div>
+            <form class="admin-form-grid" method="post" action="admin/ventas" data-store-sale>
+                <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+                <div class="admin-sale-lines" data-sale-lines><div class="admin-sale-line" data-sale-line>
+                        <label class="admin-field"><span>Producto</span><select name="producto[]" required><option value="">Selecciona un producto</option>{{>products}}</select></label>
+                        <label class="admin-field"><span>Cantidad</span><input name="cantidad[]" type="number" min="1" max="999" value="1" required></label>
+                        <button class="admin-button" type="button" data-remove-line hidden>Quitar</button>
+                    </div></div>
+                <template data-sale-template><div class="admin-sale-line" data-sale-line>
+                        <label class="admin-field"><span>Producto</span><select name="producto[]" required><option value="">Selecciona un producto</option>{{>products}}</select></label>
+                        <label class="admin-field"><span>Cantidad</span><input name="cantidad[]" type="number" min="1" max="999" value="1" required></label>
+                        <button class="admin-button" type="button" data-remove-line hidden>Quitar</button>
+                    </div></template>
+                <label class="admin-field"><span>Forma de pago</span><select name="metodo_pago" required><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></label>
+                <div class="admin-form-actions"><button class="admin-button" type="button" data-add-line>Agregar producto</button> <button class="admin-button" type="submit">Registrar venta</button></div>
+            </form>
+        </section>
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Ventas recientes</h2></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Responsable</th><th scope="col">Pago</th><th scope="col">Total</th><th scope="col">Comprobante</th></tr></thead><tbody>{{>rows}}</tbody></table></div>
+        </section>
+    </div></main>
+</div>
+<script src="assets/js/administador_tienda_operaciones.js" defer></script>
+</body>
+</html>

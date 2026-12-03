@@ -14,7 +14,7 @@ class AdminController extends Controller
     public function index(): void
     {
         $this->requireRole(['admin']);
-        $this->view('administador_tienda/index');
+        $this->adminView('index', 'Panel de control', 'Resumen', 'summary');
     }
 
     public function summary(): void
@@ -35,7 +35,7 @@ class AdminController extends Controller
     public function products(): void
     {
         $this->requireRole(['admin']);
-        $this->view('administador_tienda/productos');
+        $this->adminView('productos', 'Productos', 'Productos', 'products');
     }
 
     public function productsData(): void
@@ -119,19 +119,36 @@ class AdminController extends Controller
     public function inventory(): void
     {
         $this->requireRole(['admin']);
-        $this->view('administador_tienda/inventario');
+        $this->adminView('inventario', 'Inventario', 'Inventario', 'inventory');
     }
 
     public function patients(): void
     {
         $this->requireRole(['admin']);
 
-        $this->view('administador_tienda/pacientes', [
-            'patients' => (new User())->patients(),
+        $patients = (new User())->patients();
+        $success = \flash('success') ?? '';
+        $error = \flash('error') ?? '';
+        $rows = '';
+        foreach ($patients as $patient) {
+            $rows .= $this->renderHtml('administador_tienda/paciente-fila', [
+                'name' => $patient['nombre'],
+                'id' => (int) $patient['patient_id'],
+                'email' => $patient['email'],
+                'phone' => $patient['telefono'] ?: 'Sin teléfono',
+                'createdAt' => date('d/m/Y', strtotime($patient['created_at'])),
+            ]);
+        }
+
+        $this->adminView('pacientes', 'Pacientes', 'Pacientes', 'patients', [
             'csrfToken' => $this->csrfToken(),
-            'adminName' => \auth_user()['name'] ?? 'Administrador',
-            'success' => \flash('success'),
-            'error' => \flash('error'),
+            'patientCount' => count($patients),
+            'success' => $success,
+            'successVisibility' => $success === '' ? 'hidden' : '',
+            'error' => $error,
+            'errorVisibility' => $error === '' ? 'hidden' : '',
+        ], [
+            'patientRows' => $rows !== '' ? $rows : $this->renderHtml('administador_tienda/pacientes-vacio'),
         ]);
     }
 
@@ -232,7 +249,7 @@ class AdminController extends Controller
     public function administrators(): void
     {
         $this->requireRole(['admin']);
-        $this->view('administador_tienda/administradores');
+        $this->adminView('administradores', 'Administrador principal', 'Administrador principal', 'administrators');
     }
 
     public function administratorsData(): void
@@ -256,7 +273,7 @@ class AdminController extends Controller
             $this->redirect('/login');
         }
 
-        $this->view('administador_tienda/configurar');
+        $this->adminView('configurar', 'Configuración inicial');
     }
 
     public function setupData(): void
@@ -311,6 +328,41 @@ class AdminController extends Controller
 
         \set_flash('success', 'Administrador inicial creado. Ya puedes iniciar sesión.');
         $this->redirect('/login');
+    }
+
+    protected function adminView(
+        string $page,
+        string $title,
+        string $breadcrumb = '',
+        string $section = '',
+        array $data = [],
+        array $fragments = []
+    ): void {
+        $directory = 'administador_tienda/';
+        $fragments['head'] = $this->renderHtml($directory . 'head', [
+            'baseUrl' => \url(),
+            'pageTitle' => $title,
+        ]);
+
+        if ($section === '') {
+            $fragments['logo'] = trim($this->renderHtml($directory . 'logo'));
+        } else {
+            $navigation = array_fill_keys(
+                ['summaryActive', 'productsActive', 'inventoryActive', 'patientsActive', 'administratorsActive',
+                 'ventasActive', 'clientesActive', 'reportesActive', 'comprasgastosActive',
+                 'facturacionActive', 'empleadosiaActive'],
+                ''
+            );
+            $navigation[$section . 'Active'] = ' class="active" aria-current="page"';
+            $adminName = \auth_user()['name'] ?? 'Administrador';
+            $fragments['sidebar'] = $this->renderHtml($directory . 'sidebar', [
+                'adminName' => $adminName,
+                'adminInitial' => mb_substr((string) $adminName, 0, 1, 'UTF-8'),
+            ], $navigation);
+            $fragments['topbar'] = $this->renderHtml($directory . 'topbar', ['breadcrumb' => $breadcrumb]);
+        }
+
+        echo $this->renderHtml($directory . $page, $data, $fragments);
     }
 
     private function postString(string $field): string

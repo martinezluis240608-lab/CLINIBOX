@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="empleados-ia">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading">
+            <div><h1>Empleados IA</h1><p class="admin-page-description">Sugerencias calculadas con el stock mínimo y las unidades vendidas en los últimos 30 días. Revisa las cantidades antes de comprar.</p></div>
+        </header>
+        {{>feedback}}
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Sugerencias de reposición</h2></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th scope="col">Producto</th><th scope="col">SKU</th><th scope="col">Existencia</th><th scope="col">Stock mínimo</th><th scope="col">Vendidas en 30 días</th><th scope="col">Unidades sugeridas</th></tr></thead><tbody>{{>rows}}</tbody></table></div>
+        </section>
+    </div></main>
+</div>
+<script src="assets/js/administador_tienda_operaciones.js" defer></script>
+</body>
+</html>

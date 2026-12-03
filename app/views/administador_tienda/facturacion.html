@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="facturacion">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading">
+            <div><h1>Facturación</h1><p class="admin-page-description">Consulta e imprime comprobantes internos de venta para control de tienda.</p></div>
+        </header>
+        {{>feedback}}
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Buscar por folio</h2></div>
+            <form class="admin-form-grid" action="admin/facturacion/comprobante" method="get">
+                <label class="admin-field"><span>Folio de venta</span><input name="folio" maxlength="40" required></label>
+                <div class="admin-form-actions"><button class="admin-button" type="submit">Buscar comprobante</button></div>
+            </form>
+        </section>
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Comprobantes recientes</h2></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Responsable</th><th scope="col">Pago</th><th scope="col">Total</th><th scope="col">Comprobante</th></tr></thead><tbody>{{>rows}}</tbody></table></div>
+        </section>
+    </div></main>
+</div>
+<script src="assets/js/administador_tienda_operaciones.js" defer></script>
+</body>
+</html>

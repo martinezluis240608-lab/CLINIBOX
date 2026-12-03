@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es">
-<?php $pageTitle = 'Inventario'; require __DIR__ . '/head.php'; ?>
+{{>head}}
 <body class="admin-body" data-admin-page="inventory">
 <div class="admin-shell">
-    <?php $section = 'inventory'; require __DIR__ . '/sidebar.php'; ?>
+    {{>sidebar}}
     <main class="admin-main"><div class="admin-content">
-        <?php $breadcrumb = 'Inventario'; require __DIR__ . '/topbar.php'; ?>
+        {{>topbar}}
         <header class="admin-page-heading"><div><p class="admin-eyebrow">Control de stock</p><h1>Inventario</h1><p class="admin-page-description">Registra entradas, salidas y conteos físicos. Cada cambio queda en la bitácora.</p></div><a class="admin-button" href="admin/productos">Nuevo producto</a></header>
         <div class="admin-alert alert-error" role="alert" data-feedback hidden></div>
         <section class="admin-stats admin-inventory-stats">

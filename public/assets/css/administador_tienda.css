@@ -240,9 +240,9 @@
     .admin-body[data-admin-page] .admin-profile { display: flex; grid-column: 2; grid-row: 1; padding: 0; border: 0; }
     .admin-body[data-admin-page] .admin-profile-copy { max-width: 120px; }
     .admin-nav { display: flex; overflow-x: auto; gap: 5px; padding-bottom: 2px; scrollbar-width: thin; }
-    .admin-nav a { min-height: 36px; flex: 0 0 auto; gap: 7px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; font-size: 10px; }
+    .admin-nav a, .admin-nav-item { min-height: 36px; flex: 0 0 auto; gap: 7px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; font-size: 10px; }
     .admin-nav a.active { border-color: rgba(61,205,185,.22); box-shadow: none; }
-    .admin-nav a svg { width: 15px; height: 15px; }
+    .admin-nav a svg, .admin-nav-item svg { width: 15px; height: 15px; }
     .admin-nav-indicator { display: none !important; }
     .admin-main { margin-left: 0; }
     .admin-content { padding: 0 19px 32px; }
@@ -269,7 +269,7 @@
     .admin-breadcrumb { gap: 6px; font-size: 9px; }
     .admin-topbar-divider, .admin-topbar-date { display: none; }
     .admin-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
-    .admin-nav a { min-height: 34px; }
+    .admin-nav a, .admin-nav-item { min-height: 34px; }
     .admin-body[data-admin-page] .admin-profile .admin-avatar,
     .admin-body[data-admin-page] .admin-profile-copy { display: none; }
     .admin-page-heading { flex-direction: column; gap: 13px; margin-top: 20px; }
@@ -296,4 +296,24 @@
     .admin-table { min-width: 650px; }
     .admin-inventory-table { min-width: 900px; }
     .admin-setup-card { padding: 24px 19px; }
+}
+
+.admin-sale-lines { display: grid; grid-column: 1 / -1; gap: 12px; }
+.admin-sale-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(65px, 110px) auto; gap: 12px; align-items: end; }
+.admin-sale-line button[hidden] { display: none; }
+.admin-store-validation { margin: 0 24px 16px; color: #a04444; }
+.admin-store-validation:empty { display: none; }
+
+@media (max-width: 540px) {
+    .admin-sale-line { grid-template-columns: minmax(0, 1fr) 80px; }
+    .admin-sale-line button { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media print {
+    body[data-admin-page="comprobante"] .admin-sidebar,
+    body[data-admin-page="comprobante"] .admin-topbar,
+    body[data-admin-page="comprobante"] [data-print-receipt] { display: none; }
+    body[data-admin-page="comprobante"] .admin-main { margin: 0; padding: 0; }
+    body[data-admin-page="comprobante"] .admin-content { width: 100%; max-width: none; padding: 0; }
+    body[data-admin-page="comprobante"] .admin-panel { box-shadow: none; }
 }

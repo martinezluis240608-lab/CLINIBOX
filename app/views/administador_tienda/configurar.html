@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="es">
-<?php $pageTitle = 'Configuración inicial'; require __DIR__ . '/head.php'; ?>
+{{>head}}
 <body class="admin-setup-page" data-admin-page="setup">
 <main class="admin-setup-card">
-    <a class="admin-setup-brand" href="./"><?php require __DIR__ . '/logo.php'; ?><strong>CliniBox</strong></a>
+    <a class="admin-setup-brand" href="./">{{>logo}}<strong>CliniBox</strong></a>
     <p class="eyebrow">Configuración inicial</p>
     <h1>Crear la cuenta administradora</h1>
     <p>Este formulario solo está disponible mientras no exista un administrador activo.</p>

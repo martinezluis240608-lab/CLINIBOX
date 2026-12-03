@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="clientes">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading">
+            <div><h1>Clientes</h1><p class="admin-page-description">Consulta y registra contactos de la tienda.</p></div>
+        </header>
+        {{>feedback}}
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Nuevo cliente</h2></div>
+            <form class="admin-form-grid" method="post" action="admin/clientes" >
+                <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+                <label class="admin-field"><span>Nombre</span><input name="nombre" maxlength="160" required></label>
+                <label class="admin-field"><span>Correo electrónico</span><input name="email" type="email" maxlength="160"></label>
+                <label class="admin-field"><span>Teléfono</span><input name="telefono" type="tel" maxlength="40"></label>
+                <div class="admin-form-actions"><button class="admin-button" type="submit">Guardar cliente</button></div>
+            </form>
+        </section>
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Clientes registrados</h2></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Teléfono</th></tr></thead><tbody>{{>rows}}</tbody></table></div>
+        </section>
+    </div></main>
+</div>
+<script src="assets/js/administador_tienda_operaciones.js" defer></script>
+</body>
+</html>

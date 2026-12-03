@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="es">
-<?php $pageTitle = 'Productos'; require __DIR__ . '/head.php'; ?>
+{{>head}}
 <body class="admin-body" data-admin-page="products">
 <div class="admin-shell">
-    <?php $section = 'products'; require __DIR__ . '/sidebar.php'; ?>
+    {{>sidebar}}
     <main class="admin-main">
         <div class="admin-content">
-            <?php $breadcrumb = 'Productos'; require __DIR__ . '/topbar.php'; ?>
+            {{>topbar}}
             <header class="admin-page-heading"><div><p class="admin-eyebrow">Catálogo</p><h1>Productos</h1><p class="admin-page-description">Administra los artículos, precios y disponibilidad de tu tienda.</p></div><a class="admin-button" href="admin/productos#product-form">Agregar producto</a></header>
             <div class="admin-alert alert-error" role="alert" data-feedback hidden></div>
             <section class="admin-panel admin-form-panel" id="product-form">

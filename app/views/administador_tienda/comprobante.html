@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="comprobante">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading">
+            <div><h1>Comprobante interno</h1><p class="admin-page-description">Documento para control interno de CliniBox.</p></div><button class="admin-button" type="button" data-print-receipt>Imprimir comprobante</button>
+        </header>
+
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><h2>Venta {{folio}}</h2></div>
+            <div class="admin-form-grid"><p>Fecha <strong>{{date}}</strong></p><p>Responsable <strong>{{cashier}}</strong></p><p>Forma de pago <strong>{{payment}}</strong></p></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Importe</th></tr></thead><tbody>{{>rows}}</tbody></table></div>
+            <div class="admin-panel-heading"><p>Total <strong>{{total}}</strong></p></div>
+        </section>
+    </div></main>
+</div>
+<script src="assets/js/administador_tienda_operaciones.js" defer></script>
+</body>
+</html>

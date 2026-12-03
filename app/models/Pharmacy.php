@@ -76,14 +76,17 @@ class Pharmacy
         }, $orders);
     }
 
-    public function sales(int $limit = 80): array
+    public function sales(int $limit = 80, ?string $folio = null): array
     {
         $statement = $this->db->prepare(
             'SELECT v.id, v.folio, v.metodo_pago, v.subtotal, v.total, v.created_at, u.nombre AS cashier
              FROM ventas v INNER JOIN usuarios u ON u.id = v.usuario_id
+             WHERE (:all_sales = 1 OR v.folio = :folio)
              ORDER BY v.id DESC LIMIT :limit'
         );
-        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':all_sales', $folio === null ? 1 : 0, PDO::PARAM_INT);
+        $statement->bindValue(':folio', $folio ?? '');
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
         $statement->execute();
         $sales = $statement->fetchAll();
         if (!$sales) {

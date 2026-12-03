@@ -21,23 +21,29 @@ abstract class Controller
             return;
         }
 
-        $template = file_get_contents($viewPath);
-        if ($data) {
-            $template = preg_replace_callback(
-                '/\{\{([a-zA-Z][a-zA-Z0-9_]*)\}\}/',
-                static function (array $match) use ($data): string {
-                    $value = $data[$match[1]] ?? $match[0];
-                    if (!is_scalar($value)) {
-                        return $match[0];
-                    }
+        echo $this->renderHtml($view, $data);
+    }
 
-                    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-                },
-                $template
-            );
+    // Los fragmentos provienen de plantillas renderizadas o marcas fijas del controlador.
+    protected function renderHtml(string $view, array $data = [], array $fragments = []): string
+    {
+        $path = APP_PATH . '/views/' . $view . '.html';
+        if (!is_file($path)) {
+            throw new \RuntimeException("La vista {$view} no existe.");
         }
 
-        echo $template;
+        return preg_replace_callback(
+            '/\{\{(>?)([a-zA-Z][a-zA-Z0-9_]*)\}\}/',
+            static function (array $match) use ($data, $fragments): string {
+                if ($match[1] === '>') {
+                    return $fragments[$match[2]] ?? $match[0];
+                }
+
+                $value = $data[$match[2]] ?? $match[0];
+                return is_scalar($value) ? htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8') : $match[0];
+            },
+            file_get_contents($path)
+        );
     }
 
     protected function redirect(string $path): void
