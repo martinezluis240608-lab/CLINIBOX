@@ -44,6 +44,16 @@ if (strtolower((string) ($GLOBALS['config']['environment'] ?? 'development')) ==
     ini_set('log_errors', '1');
 }
 
+try {
+    \App\Core\SessionGuard::enforce();
+} catch (Throwable $error) {
+    error_log('CliniBox session validation: ' . $error->getMessage());
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'No se pudo validar la sesión. Intenta de nuevo más tarde.';
+    exit;
+}
+
 use App\Core\Router;
 
 // Registra las rutas de la aplicacion y envia la peticion al controlador correspondiente.

@@ -28,7 +28,7 @@
         <div class="store-actions"><a href="/CLINIBOX/public/favoritos" class="store-icon-button"><i data-lucide="heart"></i></a><a href="/CLINIBOX/public/carrito" target="_blank" class="store-icon-button"><i data-lucide="shopping-cart"></i></a><a href="/CLINIBOX/public/login" class="store-account"><i data-lucide="user-round"></i></a></div>
     </div></header>
     <main class="orders-page"><div class="orders-container"><div class="orders-heading"><h1>Mis pedidos</h1><p>Consulta el estado y los detalles de tus compras.</p></div><div id="ordersContainer"></div></div></main>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.87.0"></script>
     <script>
         const statusLabels = { recibido: "Recibido por farmacia", preparando: "Preparando tu pedido", listo: "Listo para recoger", enviado: "Enviado", en_transito: "En tránsito", entregado: "Entregado", verificado: "Entrega confirmada", cancelado: "Cancelado" };
         const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));
@@ -37,11 +37,13 @@
         const folio = new URLSearchParams(location.search).get("folio");
         let refs = [];
         try { refs = JSON.parse(localStorage.getItem("cliniboxOrderRefs") || "[]"); } catch (_) {}
+        refs = Array.isArray(refs) ? refs.map(ref => ({ id: String(ref?.id || "") })).filter(ref => ref.id !== "") : [];
+        try { localStorage.setItem("cliniboxOrderRefs", JSON.stringify(refs)); } catch (_) {}
         if (folio) refs = refs.filter(ref => ref.id === folio);
         const empty = '<div class="orders-empty"><i data-lucide="package-open" style="width:60px;height:60px"></i><h2>Todavía no tienes pedidos</h2><p>Al confirmar una compra, podrás revisar aquí su preparación, envío y entrega.</p><a href="/CLINIBOX/public/tienda">Ir a la tienda</a></div>';
         if (!refs.length) contenedor.innerHTML = empty;
         else Promise.all(refs.map(async ref => {
-            const response = await fetch(`/CLINIBOX/public/api/farmacia?resource=tracking&id=${encodeURIComponent(ref.id)}&token=${encodeURIComponent(ref.token)}`);
+            const response = await fetch(`/CLINIBOX/public/api/farmacia?resource=tracking&id=${encodeURIComponent(ref.id)}`, { credentials: "same-origin", cache: "no-store" });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "No se pudo consultar el pedido.");
             return data.order;

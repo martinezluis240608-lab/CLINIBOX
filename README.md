@@ -22,6 +22,10 @@ Programa `bin/cleanup-request-limits.php` para ejecutarse una vez por hora desde
 - Define `CLINIBOX_ENV=production`, `CLINIBOX_DB_HOST`, `CLINIBOX_DB_NAME`, `CLINIBOX_DB_USER` y `CLINIBOX_DB_PASSWORD` desde el entorno del servicio. Producción rechaza el usuario MySQL `root` y contraseñas vacías. Usa un usuario dedicado con privilegios solo sobre `clinibox`.
 - Si TLS termina en un proxy inverso y Apache recibe HTTP localmente, define `CLINIBOX_SESSION_SECURE=true` para mantener la cookie de sesión con atributo `Secure`. No habilites esa opción en el XAMPP local sin HTTPS.
 - Mantén copias de seguridad cifradas y prueba su restauración en un entorno separado. No guardes volcados ni secretos dentro del directorio publicado.
+- La aplicación invalida sesiones tras 30 minutos sin actividad o 8 horas desde el acceso, y vuelve a comprobar en MySQL que la cuenta siga activa y conserve su rol. Para varias instancias, configura un manejador compartido de sesiones PHP (por ejemplo, Redis con TLS y autenticación); el almacenamiento de sesión local por archivos no sincroniza nodos. El token de seguimiento se conserva solo dentro de esa sesión y el navegador guarda folios, no credenciales.
+- Antes de guardar datos clínicos reales, exige MFA para administración y personal mediante el proveedor de identidad o el proxy de acceso, y valida el flujo de recuperación de cuentas. La aplicación aún no incorpora enrolamiento MFA propio.
+- Define y prueba una política de respaldo cifrado para MySQL y archivos necesarios, con claves fuera del servidor, retención definida, alertas de fallo y pruebas periódicas de restauración. Configura monitoreo externo de disponibilidad, errores PHP, base de datos y uso de disco; establece responsables y tiempos de respuesta.
+- Registra y revisa accesos y cambios a expedientes, recetas y cuentas conforme a la política de privacidad aplicable. Antes de abrir internet, añade análisis de dependencias y escaneo de seguridad al flujo de integración continua; los scripts de terceros deben mantenerse versionados y revisarse antes de actualizar.
 
 ## Esquema incluido
 

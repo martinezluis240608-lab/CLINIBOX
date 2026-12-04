@@ -10,6 +10,12 @@
 
 let products = [];
 
+function escapeStoreHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+}
+
 async function loadProductCatalog() {
     try {
         const response = await fetch('/CLINIBOX/public/api/farmacia?resource=products', { credentials: 'same-origin', cache: 'no-store' });
@@ -285,7 +291,7 @@ function renderOffers() {
 
                 <span class="offer-tag">
 
-                    ${product.badge}
+                    ${escapeStoreHTML(product.badge)}
 
                 </span>
 
@@ -303,30 +309,30 @@ function renderOffers() {
 
                 <div class="offer-product-image">
 
-                    ${product.emoji}
+                    ${escapeStoreHTML(product.emoji)}
 
                 </div>
 
 
                 <h3 class="offer-name">
 
-                    ${product.name}
+                    ${escapeStoreHTML(product.name)}
 
                 </h3>
 
-                <small class="product-barcode-meta">Código: ${product.barcode}</small>
+                <small class="product-barcode-meta">Código: ${escapeStoreHTML(product.barcode)}</small>
 
 
                 <p class="offer-description">
 
-                    ${getProductDescription(product)}
+                    ${escapeStoreHTML(getProductDescription(product))}
 
                 </p>
 
                 <a
                     class="product-view-button"
-                        href="${getProductDetailUrl(product)}"
-                    aria-label="Ver ${product.name}"
+                        href="${escapeStoreHTML(getProductDetailUrl(product))}"
+                    aria-label="Ver ${escapeStoreHTML(product.name)}"
                 >
 
                     <i data-lucide="eye"></i>
@@ -631,33 +637,33 @@ function renderProducts() {
 
                         </button>
 
-                        ${product.emoji}
+                        ${escapeStoreHTML(product.emoji)}
 
                     </div>
 
 
                     <div
                         class="popular-product-name"
-                        title="${product.name}"
+                        title="${escapeStoreHTML(product.name)}"
                     >
 
-                        ${product.name}
+                        ${escapeStoreHTML(product.name)}
 
                     </div>
 
-                    <small class="product-barcode-meta">Código: ${product.barcode}</small>
+                    <small class="product-barcode-meta">Código: ${escapeStoreHTML(product.barcode)}</small>
 
 
                     <div class="popular-product-detail">
 
-                        ${getProductDescription(product)}
+                        ${escapeStoreHTML(getProductDescription(product))}
 
                     </div>
 
                     <a
                         class="product-view-button"
-                        href="${getProductDetailUrl(product)}"
-                        aria-label="Ver ${product.name}"
+                        href="${escapeStoreHTML(getProductDetailUrl(product))}"
+                        aria-label="Ver ${escapeStoreHTML(product.name)}"
                     >
 
                         <i data-lucide="eye"></i>
@@ -825,7 +831,7 @@ function renderCart() {
 
                 <div class="basket-product-image">
 
-                    ${item.emoji || "💊"}
+                    ${escapeStoreHTML(item.emoji || "💊")}
 
                 </div>
 
@@ -834,13 +840,13 @@ function renderCart() {
 
                     <strong>
 
-                        ${item.name}
+                        ${escapeStoreHTML(item.name)}
 
                     </strong>
 
                     <span>
 
-                        ${item.category}
+                        ${escapeStoreHTML(item.category)}
 
                     </span>
 
@@ -859,7 +865,7 @@ function renderCart() {
 
                         <span>
 
-                            ${item.quantity}
+                        ${escapeStoreHTML(item.quantity)}
 
                         </span>
 

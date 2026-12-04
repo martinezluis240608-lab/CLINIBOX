@@ -11,6 +11,12 @@
 const CARRITO_KEY =
     "cliniboxCart";
 
+function escapeCartHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+}
+
 
 /* ==========================================================
    OBTENER CARRITO
@@ -419,7 +425,7 @@ function renderizarCarrito() {
 
                                 <span>
 
-                                    ${imagen}
+                                    ${escapeCartHTML(imagen)}
 
                                 </span>
 
@@ -434,9 +440,7 @@ function renderizarCarrito() {
                                 <small>
 
                                     ${
-                                        producto.category ||
-                                        producto.categoria ||
-                                        "Producto"
+                                        escapeCartHTML(producto.category || producto.categoria || "Producto")
                                     }
 
                                 </small>
@@ -445,9 +449,7 @@ function renderizarCarrito() {
                                 <h3>
 
                                     ${
-                                        producto.name ||
-                                        producto.nombre ||
-                                        "Producto"
+                                        escapeCartHTML(producto.name || producto.nombre || "Producto")
                                     }
 
                                 </h3>
@@ -468,7 +470,7 @@ function renderizarCarrito() {
                                         type="button"
                                         class="cart-quantity-button"
                                         data-action="decrease"
-                                        data-id="${producto.id}"
+                                        data-id="${escapeCartHTML(producto.id)}"
                                     >
 
                                         −
@@ -487,7 +489,7 @@ function renderizarCarrito() {
                                         type="button"
                                         class="cart-quantity-button"
                                         data-action="increase"
-                                        data-id="${producto.id}"
+                                        data-id="${escapeCartHTML(producto.id)}"
                                     >
 
                                         +
@@ -502,7 +504,7 @@ function renderizarCarrito() {
                                 <button
                                     type="button"
                                     class="cart-remove"
-                                    data-remove-id="${producto.id}"
+                                    data-remove-id="${escapeCartHTML(producto.id)}"
                                 >
 
                                     <i data-lucide="trash-2"></i>
@@ -821,10 +823,6 @@ function abrirFormularioPedido() {
 
     const form = modal.querySelector("form");
     form.reset();
-    try {
-        const session = JSON.parse(localStorage.getItem("clinibox_session") || "null");
-        if (session?.email) form.elements.customer_email.value = session.email;
-    } catch (_) {}
     modal.querySelector(".online-order-error").textContent = "";
     modal.showModal();
 }
@@ -869,9 +867,9 @@ async function crearPedidoEnLinea(event) {
 
         let refs = [];
         try { refs = JSON.parse(localStorage.getItem("cliniboxOrderRefs") || "[]"); } catch (_) {}
-        refs.unshift({ id: result.order.id, token: result.tracking_token, email: result.order.customer_email });
+        refs = Array.isArray(refs) ? refs.map(ref => ({ id: String(ref?.id || "") })).filter(ref => ref.id !== "") : [];
+        refs.unshift({ id: String(result.order.id) });
         localStorage.setItem("cliniboxOrderRefs", JSON.stringify(refs.slice(0, 25)));
-        localStorage.setItem("clinibox_customer_email", result.order.customer_email);
         guardarCarrito([]);
         modal.close();
         window.location.href = "/CLINIBOX/public/pedidos?folio=" + encodeURIComponent(result.order.id);

@@ -16,6 +16,12 @@ const FAVORITOS_KEY =
 const CARRITO_KEY =
     "cliniboxCart";
 
+function escapeFavoritesHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+}
+
 
 /* ==========================================================
    OBTENER FAVORITOS
@@ -398,7 +404,7 @@ function mostrarNotificacionCarrito(
         <i data-lucide="check-circle"></i>
 
         <span>
-            ${nombre} agregado al carrito
+            ${escapeFavoritesHTML(nombre)} agregado al carrito
         </span>
 
     `;
@@ -527,7 +533,7 @@ function renderizarFavoritos() {
 
                     <span>
 
-                        ${imagen}
+                        ${escapeFavoritesHTML(imagen)}
 
                     </span>
 
@@ -540,8 +546,7 @@ function renderizarFavoritos() {
                     <small>
 
                         ${
-                            producto.categoria ||
-                            "Producto de salud"
+                            escapeFavoritesHTML(producto.categoria || "Producto de salud")
                         }
 
                     </small>
@@ -549,7 +554,7 @@ function renderizarFavoritos() {
 
                     <h3>
 
-                        ${producto.nombre}
+                        ${escapeFavoritesHTML(producto.nombre)}
 
                     </h3>
 
@@ -571,7 +576,7 @@ function renderizarFavoritos() {
                         <button
                             class="favorite-add-cart"
                             type="button"
-                            data-id="${producto.id}"
+                            data-id="${escapeFavoritesHTML(producto.id)}"
                         >
 
                             <i data-lucide="shopping-cart"></i>
@@ -586,7 +591,7 @@ function renderizarFavoritos() {
                         <button
                             class="favorite-remove"
                             type="button"
-                            data-id="${producto.id}"
+                            data-id="${escapeFavoritesHTML(producto.id)}"
                         >
 
                             <i data-lucide="heart-off"></i>

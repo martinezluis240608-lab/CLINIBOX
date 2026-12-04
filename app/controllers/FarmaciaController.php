@@ -80,6 +80,20 @@ class FarmaciaController extends Controller
             $pharmacy = new Pharmacy();
             if ($action === 'online_order') {
                 $result = $pharmacy->createOnlineOrder($payload);
+                if ($result['status'] === 201) {
+                    $orderId = (string) ($result['data']['order']['id'] ?? '');
+                    $trackingToken = (string) ($result['data']['tracking_token'] ?? '');
+                    if ($orderId !== '' && $trackingToken !== '') {
+                        if (!isset($_SESSION['order_tracking']) || !is_array($_SESSION['order_tracking'])) {
+                            $_SESSION['order_tracking'] = [];
+                        }
+                        $_SESSION['order_tracking'][$orderId] = $trackingToken;
+                        while (count($_SESSION['order_tracking']) > 20) {
+                            unset($_SESSION['order_tracking'][array_key_first($_SESSION['order_tracking'])]);
+                        }
+                    }
+                    unset($result['data']['tracking_token']);
+                }
             } else {
                 $userId = (int) (\auth_user()['id'] ?? 0);
                 $result = match ($action) {
@@ -117,7 +131,10 @@ class FarmaciaController extends Controller
         $pharmacy = new Pharmacy();
 
         if ($resource === 'tracking') {
-            $order = $pharmacy->track((string) ($_GET['id'] ?? ''), (string) ($_GET['token'] ?? ''));
+            $orderId = (string) ($_GET['id'] ?? '');
+            $sessionTokens = $_SESSION['order_tracking'] ?? [];
+            $token = is_array($sessionTokens) ? (string) ($sessionTokens[$orderId] ?? '') : '';
+            $order = $pharmacy->track($orderId, $token);
             if (!$order) {
                 $this->json(['error' => 'No encontramos ese pedido. Revisa el folio y el código de seguimiento.'], 404);
                 return;

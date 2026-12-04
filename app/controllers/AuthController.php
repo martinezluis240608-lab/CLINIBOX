@@ -82,6 +82,8 @@ class AuthController extends Controller
         session_regenerate_id(true);
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         $_SESSION['user'] = $user;
+        $_SESSION['auth_time'] = time();
+        $_SESSION['last_activity'] = time();
         $this->redirect($this->destinationFor($user['role']));
     }
 
