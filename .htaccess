@@ -1,4 +1,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(?:app|database|routes|\.git|\.vscode)(?:/|$) - [F,L,NC]
+    RewriteRule (^|/)\. - [F,L,NC]
+    RewriteRule ^(?:app|bin|database|routes|tools|infra|\.git|\.vscode|vendor|node_modules)(?:/|$) - [F,L,NC]
+    RewriteRule \.(?:env|ini|conf|log|sql|bak|backup|old|orig|dist|dump|sqlite|db|pem|key|crt|p12|zip|tar|gz)(?:$|[.~]) - [F,L,NC]
+    RewriteRule (?:~|\.swp|\.swo|\.tmp|\.save)$ - [F,L,NC]
+    RewriteRule ^(?:README(?:\.md)?|composer\.(?:json|lock)|package(?:-lock)?\.json)$ - [F,L,NC]
 </IfModule>
+
+Options -Indexes

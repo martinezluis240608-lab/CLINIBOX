@@ -18,6 +18,7 @@
         <form class="auth-form login-form" method="post" action="/CLINIBOX/public/login">
             <h1>INICIAR SESIÓN</h1>
             <p class="form-intro">Ingresa con tu correo y contraseña</p>
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
             <?php if (!empty($error)): ?>
                 <p class="register-notice visible" role="alert"><?= e($error) ?></p>
             <?php endif; ?>

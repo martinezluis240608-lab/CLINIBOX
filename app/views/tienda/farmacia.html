@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/CLINIBOX/public/assets/css/farmacia.css?v=20261112.1">
 <link rel="stylesheet" href="/CLINIBOX/public/assets/css/profile-menu.css?v=3">
-<script src="/CLINIBOX/public/assets/js/profile-menu.js?v=2" defer></script>
+<script src="/CLINIBOX/public/assets/js/profile-menu.js?v=3" defer></script>
     <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
     <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
 </head>
@@ -16,7 +16,7 @@
 <!-- Contenedor de la aplicación: menú lateral y área principal del punto de venta. -->
 <div class="pos-shell">
     <aside class="pos-sidebar">
-        <clinibox-profile-menu data-label="Farmacia · Caja"></clinibox-profile-menu>
+        <clinibox-profile-menu data-label="Farmacia · Caja" data-csrf-token="{{csrfToken}}"></clinibox-profile-menu>
         <div class="sidebar-label">OPERACIÓN</div>
         <button class="side-link active" data-view="caja"><span>▦</span>Caja de venta</button>
         <button class="side-link" data-view="inventario"><span>▤</span>Inventario <b id="lowStockBadge" class="nav-badge">0</b></button>
@@ -28,7 +28,7 @@
     <main class="pos-main">
         <header class="pos-topbar">
             <div><span class="eyebrow">FARMACIA FÍSICA</span><h1 id="pageTitle">Caja de venta</h1></div>
-            <div class="topbar-actions"><span class="staff-chip"><span class="staff-avatar" id="cashierInitial" aria-hidden="true">F</span><span><strong id="cashierName">Farmacia</strong><small id="cashierRole">Personal de caja</small></span></span><a class="store-link" href="/CLINIBOX/public/tienda" target="_blank" rel="noopener">Abrir tienda ↗</a><form class="logout-form" method="post" action="/CLINIBOX/public/logout"><button class="logout-button" type="submit">Salir</button></form></div>
+            <div class="topbar-actions"><span class="staff-chip"><span class="staff-avatar" id="cashierInitial" aria-hidden="true">F</span><span><strong id="cashierName">Farmacia</strong><small id="cashierRole">Personal de caja</small></span></span><a class="store-link" href="/CLINIBOX/public/tienda" target="_blank" rel="noopener">Abrir tienda ↗</a><form class="logout-form" method="post" action="/CLINIBOX/public/logout"><input type="hidden" name="csrf_token" value="{{csrfToken}}"><button class="logout-button" type="submit">Salir</button></form></div>
         </header>
 
         <div id="notice" class="notice" role="status" aria-live="polite"></div>

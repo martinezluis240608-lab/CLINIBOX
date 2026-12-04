@@ -6,7 +6,7 @@
     <title><?= e($title) ?> | CliniBox</title>
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 <link rel="stylesheet" href="/CLINIBOX/public/assets/css/profile-menu.css?v=3">
-<script src="/CLINIBOX/public/assets/js/profile-menu.js?v=2" defer></script>
+<script src="/CLINIBOX/public/assets/js/profile-menu.js?v=3" defer></script>
     <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
     <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
 </head>

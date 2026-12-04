@@ -23,6 +23,26 @@ class CliniboxProfileMenu extends HTMLElement {
         const menu = this.querySelector('details');
         const summary = this.querySelector('summary');
         const form = this.querySelector('form');
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = 'csrf_token';
+        csrf.value = this.dataset.csrfToken || '';
+        form.append(csrf);
+        form.addEventListener('submit', async (event) => {
+            if (csrf.value) return;
+            event.preventDefault();
+            try {
+                const endpoint = new URL('api/clinica?resource=csrf', profilePublicBase);
+                const response = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' });
+                if (!response.ok) return;
+                const payload = await response.json();
+                if (typeof payload.token !== 'string' || payload.token === '') return;
+                csrf.value = payload.token;
+                form.requestSubmit();
+            } catch (_) {
+                // Keep the form closed if the CSRF token cannot be loaded.
+            }
+        });
         summary.setAttribute('aria-label', 'CliniBox, mi cuenta');
         this.querySelector('small').textContent = this.dataset.label;
         this.querySelector('[data-home]').href = new URL('../', profilePublicBase);

@@ -1,0 +1,38 @@
+# Example production vhost. Replace host, paths and certificate files before enabling.
+# Requires mod_ssl, mod_headers and a configured PHP handler.
+
+<VirtualHost *:80>
+    ServerName clinibox.example.com
+    Redirect permanent / https://clinibox.example.com/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName clinibox.example.com
+    DocumentRoot /var/www/CLINIBOX/public
+    Alias /CLINIBOX/public/ /var/www/CLINIBOX/public/
+    Alias /CLINIBOX/index.html /var/www/CLINIBOX/index.html
+    RedirectMatch 302 ^/CLINIBOX/?$ /CLINIBOX/index.html
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/clinibox.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/clinibox.example.com/privkey.pem
+
+    <Directory /var/www/CLINIBOX>
+        Require all denied
+    </Directory>
+
+    <Directory /var/www/CLINIBOX/public>
+        Require all granted
+        AllowOverride FileInfo Options
+        Options -Indexes
+    </Directory>
+
+    <Location /CLINIBOX/index.html>
+        Require all granted
+    </Location>
+
+    Header always set Strict-Transport-Security "max-age=31536000"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</VirtualHost>

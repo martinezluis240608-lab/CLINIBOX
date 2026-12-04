@@ -1,5 +1,6 @@
 const FARMACIA_API = "/CLINIBOX/public/api/farmacia";
 const state = { products: [], orders: [], sales: [], cart: new Map(), activeView: "caja" };
+let staffCsrfToken = "";
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
 const money = value => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
@@ -7,7 +8,7 @@ const money = value => new Intl.NumberFormat("es-MX", { style: "currency", curre
 // Cliente común de la API: envía acciones y convierte respuestas JSON.
 async function api(resource, payload) {
     const options = payload
-        ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(payload) }
+        ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Accept": "application/json", ...(staffCsrfToken ? { "X-CSRF-Token": staffCsrfToken } : {}) }, body: JSON.stringify(payload) }
         : { method: "GET", credentials: "same-origin", headers: { "Accept": "application/json" } };
     const response = await fetch(payload ? FARMACIA_API : `${FARMACIA_API}?resource=${encodeURIComponent(resource)}`, options);
     const data = await response.json().catch(() => ({}));
@@ -55,6 +56,7 @@ async function refreshSales() {
 
 async function refreshStaff() {
     const staff = await api("staff");
+    staffCsrfToken = staff.csrfToken || "";
     $("#cashierName").textContent = staff.name;
     $("#cashierInitial").textContent = Array.from(staff.name)[0].toLocaleUpperCase("es");
     $("#cashierRole").textContent = staff.role === "admin" ? "Administrador" : "Personal de caja";

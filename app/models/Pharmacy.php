@@ -303,6 +303,9 @@ class Pharmacy
 
     public function createOnlineOrder(array $input): array
     {
+        if (!$this->validOnlineCart($input['items'] ?? null)) {
+            return ['status' => 422, 'data' => ['error' => 'El pedido debe incluir hasta 20 productos y 30 unidades en total (máximo 10 por producto).']];
+        }
         $items = $this->normaliseItems($input['items'] ?? []);
         if (!$items) {
             return ['status' => 422, 'data' => ['error' => 'El carrito no contiene productos.']];
@@ -775,6 +778,30 @@ class Pharmacy
         }
 
         return array_values($normalised);
+    }
+
+    private function validOnlineCart($items): bool
+    {
+        if (!is_array($items) || $items === [] || count($items) > 20) {
+            return false;
+        }
+
+        $totalQuantity = 0;
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                return false;
+            }
+            $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10]]);
+            if ($quantity === false) {
+                return false;
+            }
+            $totalQuantity += $quantity;
+            if ($totalQuantity > 30) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function clean($value, int $limit): string

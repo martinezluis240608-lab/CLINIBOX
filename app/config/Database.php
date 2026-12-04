@@ -26,6 +26,11 @@ class Database
         );
 
         try {
+            if (strtolower((string) \config('environment', 'development')) === 'production' &&
+                (strtolower((string) $config['user']) === 'root' || (string) $config['password'] === '')) {
+                throw new PDOException('La configuración de producción requiere un usuario de base de datos dedicado y una contraseña.');
+            }
+
             $connection = new PDO($dsn, $config['user'], $config['password'], [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

@@ -7,12 +7,21 @@ Aplicación clínica en PHP con arquitectura MVC, preparada para ejecutarse con 
 1. Copia el proyecto en `C:\xampp\htdocs\CLINIBOX` e inicia Apache y MySQL en XAMPP.
 2. Abre phpMyAdmin en `http://localhost/phpmyadmin` y usa **Importar** para cargar `database/schema.sql`. El archivo crea la base `clinibox`, sus tablas, llaves foráneas e índices. No agrega usuarios, pacientes ni productos ficticios, y no borra tablas ni datos existentes.
 3. Si existe una base anterior llamada `clinibox_db`, importa también `database/migrations/20261126_import_legacy_clinibox_db.sql` para conservar sus cuentas, perfiles y citas.
-4. En bases que ya existían, importa `database/migrations/20261126_add_patient_emergency_relationship.sql`, `database/migrations/20261126_add_recipe_diagnosis.sql` y `database/migrations/20261130_enforce_single_active_admin.sql` para actualizar perfiles, recetas y limitar a un administrador activo.
+4. En bases que ya existían, importa las migraciones en orden: `20261126_add_patient_emergency_relationship.sql`, `20261126_add_recipe_diagnosis.sql`, `20261130_enforce_single_active_admin.sql`, `20261203_add_store_operations.sql` y `20261204_add_request_limits.sql`. La última instala el almacenamiento compartido que usan los límites de solicitudes.
 5. Si tu MySQL usa credenciales distintas a las de XAMPP (`root` sin contraseña), configura los valores `CLINIBOX_DB_HOST`, `CLINIBOX_DB_PORT`, `CLINIBOX_DB_NAME`, `CLINIBOX_DB_USER` y `CLINIBOX_DB_PASSWORD` en el entorno de PHP/Apache. También puedes ajustar los valores predeterminados en `app/config/app.php`.
 6. Abre `http://localhost/CLINIBOX/public/`. Apache debe tener habilitado `mod_rewrite` para rutas como `/login` y `/dashboard`; `public/.htaccess` contiene las reglas.
 7. En una instalación nueva, crea la primera cuenta administradora desde `/admin/configurar`. Después, inicia sesión y da de alta las cuentas de pacientes desde **Pacientes** en el panel. No hay registro público ni creación de administradores adicionales.
 
-La aplicación abre una conexión PDO con MySQL de forma diferida al primer acceso a un modelo. La configuración central está en `app/config/app.php` y `app/config/Database.php`; usa consultas preparadas, `utf8mb4`, excepciones PDO y transacciones para las operaciones de inventario.
+La aplicación abre una conexión PDO con MySQL de forma diferida al primer acceso a un modelo. La configuración central está en `app/config/app.php` y `app/config/Database.php`; usa consultas preparadas, `utf8mb4`, excepciones PDO y transacciones para las operaciones de inventario. Los límites de autenticación y pedidos se guardan en MySQL para que sean compartidos por varios workers de PHP. El acceso aplica 60 intentos por IP cada 15 minutos; pedidos públicos aplican 3 cada 10 minutos y 8 por hora, con un máximo de 30 unidades por pedido. Detrás de un proxy, configura Apache para validar la IP real desde proxies confiables; no aceptes `X-Forwarded-For` directamente del cliente.
+
+Programa `bin/cleanup-request-limits.php` para ejecutarse una vez por hora desde cron o el Programador de tareas de Windows. El script solo acepta CLI y elimina buckets vencidos de la tabla de límites.
+
+## Despliegue y operación
+
+- En producción configura el `DocumentRoot` de Apache en el directorio `public/`, habilita `mod_rewrite`, `mod_headers` y TLS, y redirige HTTP a HTTPS. `infra/apache/clinibox-vhost.conf.example` limita el acceso al árbol del proyecto y conserva las rutas `/CLINIBOX/public` que usa la interfaz; sustituye dominio, rutas y certificados. El `.htaccess` del proyecto raíz añade una segunda barrera para archivos de configuración, SQL, respaldos y código fuente; no sustituye una raíz web limitada a `public/`.
+- Define `CLINIBOX_ENV=production`, `CLINIBOX_DB_HOST`, `CLINIBOX_DB_NAME`, `CLINIBOX_DB_USER` y `CLINIBOX_DB_PASSWORD` desde el entorno del servicio. Producción rechaza el usuario MySQL `root` y contraseñas vacías. Usa un usuario dedicado con privilegios solo sobre `clinibox`.
+- Si TLS termina en un proxy inverso y Apache recibe HTTP localmente, define `CLINIBOX_SESSION_SECURE=true` para mantener la cookie de sesión con atributo `Secure`. No habilites esa opción en el XAMPP local sin HTTPS.
+- Mantén copias de seguridad cifradas y prueba su restauración en un entorno separado. No guardes volcados ni secretos dentro del directorio publicado.
 
 ## Esquema incluido
 

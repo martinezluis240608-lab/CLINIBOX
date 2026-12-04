@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\Pharmacy;
+use App\Models\RateLimiter;
 use Throwable;
 
 /** Punto de venta y API de farmacia respaldados por MySQL. */
@@ -15,7 +16,7 @@ class FarmaciaController extends Controller
             $this->redirect('/login');
         }
 
-        $this->view('tienda/farmacia');
+        $this->view('tienda/farmacia', ['csrfToken' => $this->csrfToken()]);
     }
 
     public function api(): void
@@ -24,12 +25,32 @@ class FarmaciaController extends Controller
         header('Cache-Control: no-store, private');
 
         try {
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            if ($method === 'GET') {
                 $this->getApi();
                 return;
             }
+            if ($method !== 'POST') {
+                $this->json(['error' => 'Método no permitido.'], 405);
+                return;
+            }
 
-            $payload = json_decode(file_get_contents('php://input') ?: '{}', true);
+            $contentType = strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0]));
+            if ($contentType !== 'application/json') {
+                $this->json(['error' => 'La solicitud debe usar JSON.'], 415);
+                return;
+            }
+            if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) {
+                $this->json(['error' => 'La solicitud es demasiado grande.'], 413);
+                return;
+            }
+
+            $rawPayload = file_get_contents('php://input', false, null, 0, 65537);
+            if (strlen($rawPayload ?: '') > 65536) {
+                $this->json(['error' => 'La solicitud es demasiado grande.'], 413);
+                return;
+            }
+            $payload = json_decode($rawPayload ?: '{}', true);
             if (!is_array($payload)) {
                 $this->json(['error' => 'La solicitud no contiene JSON válido.'], 400);
                 return;
@@ -38,6 +59,21 @@ class FarmaciaController extends Controller
             $action = (string) ($payload['action'] ?? '');
             if ($action !== 'online_order' && !$this->isStaff()) {
                 $this->json(['error' => 'Inicia sesión como personal de farmacia para continuar.'], 401);
+                return;
+            }
+
+            if ($action === 'online_order') {
+                $limiter = new RateLimiter();
+                $ipLimit = $limiter->consume('order-ip', RateLimiter::clientAddress(), 8, 3600);
+                $burstLimit = $limiter->consume('order-ip-burst', RateLimiter::clientAddress(), 3, 600);
+                if (!$ipLimit['allowed'] || !$burstLimit['allowed']) {
+                    $retryAfter = max($ipLimit['allowed'] ? 0 : $ipLimit['retry_after'], $burstLimit['allowed'] ? 0 : $burstLimit['retry_after']);
+                    header('Retry-After: ' . $retryAfter);
+                    $this->json(['error' => 'Se alcanzó el límite temporal de pedidos. Inténtalo más tarde.'], 429);
+                    return;
+                }
+            } elseif (!$this->staffCsrfIsValid()) {
+                $this->json(['error' => 'La sesión expiró. Recarga la página e inténtalo de nuevo.'], 419);
                 return;
             }
 
@@ -100,6 +136,7 @@ class FarmaciaController extends Controller
             $this->json([
                 'name' => trim((string) ($staff['name'] ?? '')) ?: 'Farmacia',
                 'role' => \auth_role(),
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
@@ -118,6 +155,12 @@ class FarmaciaController extends Controller
     private function isStaff(): bool
     {
         return in_array($_SESSION['user']['role'] ?? '', ['admin', 'farmacia'], true);
+    }
+
+    private function staffCsrfIsValid(): bool
+    {
+        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        return is_string($token) && hash_equals($this->csrfToken(), $token);
     }
 
     private function json(array $payload, int $status = 200): void

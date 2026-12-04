@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\RateLimiter;
 use App\Models\User;
 use PDOException;
 
@@ -24,6 +25,11 @@ class AuthController extends Controller
 
     public function attempt(): void
     {
+        if (!$this->authCsrfIsValid()) {
+            $this->showLoginError('La solicitud expiró. Recarga la página e inténtalo de nuevo.', 419);
+            return;
+        }
+
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
         if (!is_string($email) || !is_string($password)) {
@@ -36,6 +42,14 @@ class AuthController extends Controller
         }
 
         try {
+            $limiter = new RateLimiter();
+            $ipLimit = $limiter->consume('login-ip', RateLimiter::clientAddress(), 60, 900);
+            if (!$ipLimit['allowed']) {
+                header('Retry-After: ' . $ipLimit['retry_after']);
+                $this->showLoginError('Demasiados intentos. Espera unos minutos antes de volver a intentarlo.', 429);
+                return;
+            }
+
             $user = (new User())->findByEmail($email);
         } catch (PDOException $exception) {
             error_log('CliniBox login DB: ' . $exception->getMessage());
@@ -66,12 +80,20 @@ class AuthController extends Controller
     private function startSession(array $user): void
     {
         session_regenerate_id(true);
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         $_SESSION['user'] = $user;
         $this->redirect($this->destinationFor($user['role']));
     }
 
     public function logout(): void
     {
+        if (!$this->authCsrfIsValid()) {
+            http_response_code(419);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'La sesión expiró. Recarga la página e inténtalo de nuevo.';
+            return;
+        }
+
         $_SESSION = [];
         $cookie = session_get_cookie_params();
         setcookie(session_name(), '', [
@@ -115,5 +137,22 @@ class AuthController extends Controller
     {
         \set_flash('error', $message);
         $this->redirect('/login?error=1');
+    }
+
+    private function authCsrfIsValid(): bool
+    {
+        $token = $_POST['csrf_token'] ?? '';
+        return is_string($token) && hash_equals($this->csrfToken(), $token);
+    }
+
+    private function showLoginError(string $message, int $status): void
+    {
+        http_response_code($status);
+        $this->view('medico/login_medico', [
+            'title' => 'Iniciar sesión',
+            'csrfToken' => $this->csrfToken(),
+            'error' => $message,
+            'success' => null,
+        ]);
     }
 }

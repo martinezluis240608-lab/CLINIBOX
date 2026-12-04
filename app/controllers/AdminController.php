@@ -358,6 +358,8 @@ class AdminController extends Controller
             $fragments['sidebar'] = $this->renderHtml($directory . 'sidebar', [
                 'adminName' => $adminName,
                 'adminInitial' => mb_substr((string) $adminName, 0, 1, 'UTF-8'),
+                'csrfToken' => $this->csrfToken(),
+                'logoutUrl' => \url('/logout'),
             ], $navigation);
             $fragments['topbar'] = $this->renderHtml($directory . 'topbar', ['breadcrumb' => $breadcrumb]);
         }

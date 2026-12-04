@@ -1,4 +1,15 @@
 RewriteEngine On
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L,NC]
+RewriteRule \.(?:env|ini|conf|log|sql|bak|backup|old|orig|dist|dump|sqlite|db|pem|key|crt|p12)(?:$|[.~]) - [F,L,NC]
+RewriteRule (?:~|\.swp|\.swo|\.tmp|\.save)$ - [F,L,NC]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+Options -Indexes
 
 # La ruta MVC /admin coincide con la carpeta fisica public/admin.
 RewriteRule ^admin/?$ index.php [QSA,L]
