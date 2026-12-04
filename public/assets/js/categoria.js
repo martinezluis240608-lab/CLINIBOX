@@ -1,6 +1,6 @@
 /* La tienda de categorías solo muestra productos registrados en MySQL. */
 (function () {
-    const API_URL = '/CLINIBOX/public/api/farmacia?resource=products';
+    const API_URL = window.cliniboxUrl('/api/farmacia') + '?resource=products';
     const params = new URLSearchParams(window.location.search);
     const categorySlug = params.get('categoria') || 'medicamentos';
     const catalog = [];
@@ -59,7 +59,7 @@
     }
 
     function detailsUrl(product) {
-        return '/CLINIBOX/public/producto?' + new URLSearchParams({ id: String(product.id) }).toString();
+        return window.cliniboxUrl('/producto') + '?' + new URLSearchParams({ id: String(product.id) }).toString();
     }
 
     function getVisibleProducts() {

@@ -750,7 +750,7 @@ if (favoritesButton) {
         () => {
 
             window.location.href =
-                "/CLINIBOX/public/favoritos";
+                window.cliniboxUrl('/favoritos');
 
         }
     );
@@ -775,7 +775,7 @@ if (cartButton) {
         () => {
 
             window.location.href =
-                "/CLINIBOX/public/carrito";
+                window.cliniboxUrl('/carrito');
 
         }
     );

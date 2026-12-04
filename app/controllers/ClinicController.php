@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Config\Database;
 use App\Core\Controller;
+use App\Core\AuditLogger;
 use DateTimeImmutable;
 use PDO;
 use Throwable;
@@ -42,6 +43,7 @@ class ClinicController extends Controller
             }
 
             if ($method === 'GET') {
+                AuditLogger::record((int) $user['id'], (string) \auth_role(), 'read', $resource);
                 $this->getResource($resource, (int) $user['id'], (string) \auth_role());
                 return;
             }
@@ -63,7 +65,9 @@ class ClinicController extends Controller
                 return;
             }
 
-            $this->saveResource((string) ($payload['action'] ?? ''), $payload, (int) $user['id'], (string) \auth_role());
+            $action = (string) ($payload['action'] ?? 'unknown');
+            AuditLogger::record((int) $user['id'], (string) \auth_role(), $action, 'clinic_api');
+            $this->saveResource($action, $payload, (int) $user['id'], (string) \auth_role());
         } catch (\InvalidArgumentException $error) {
             $this->json(['error' => $error->getMessage()], 422);
         } catch (\DomainException $error) {

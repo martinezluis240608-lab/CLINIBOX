@@ -1,4 +1,4 @@
-const FARMACIA_API = "/CLINIBOX/public/api/farmacia";
+const FARMACIA_API = window.cliniboxUrl("/api/farmacia");
 const state = { products: [], orders: [], sales: [], cart: new Map(), activeView: "caja" };
 let staffCsrfToken = "";
 const $ = (selector, root = document) => root.querySelector(selector);

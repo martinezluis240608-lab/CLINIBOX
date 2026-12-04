@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const endpoint = '/CLINIBOX/public/api/clinica';
+  const endpoint = window.cliniboxUrl('/api/clinica');
   let csrfToken = '';
 
   async function request(url, options) {

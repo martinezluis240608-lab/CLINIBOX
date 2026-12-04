@@ -347,7 +347,7 @@ function renderizarCarrito() {
 
 
                 <a
-                    href="/CLINIBOX/public/tienda"
+                    href="${window.cliniboxUrl('/tienda')}"
                     class="checkout-button cart-empty-button"
                 >
 
@@ -841,7 +841,7 @@ async function crearPedidoEnLinea(event) {
     error.textContent = "";
 
     try {
-        const response = await fetch("/CLINIBOX/public/api/farmacia", {
+        const response = await fetch(window.cliniboxUrl('/api/farmacia'), {
             method: "POST",
             credentials: "same-origin",
             headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -872,7 +872,7 @@ async function crearPedidoEnLinea(event) {
         localStorage.setItem("cliniboxOrderRefs", JSON.stringify(refs.slice(0, 25)));
         guardarCarrito([]);
         modal.close();
-        window.location.href = "/CLINIBOX/public/pedidos?folio=" + encodeURIComponent(result.order.id);
+        window.location.href = window.cliniboxUrl('/pedidos') + "?folio=" + encodeURIComponent(result.order.id);
     } catch (requestError) {
         error.textContent = requestError.message;
     } finally {
@@ -901,7 +901,7 @@ if (favoritesButton) {
         () => {
 
             window.location.href =
-                "/CLINIBOX/public/favoritos";
+                window.cliniboxUrl('/favoritos');
 
         }
     );
@@ -930,7 +930,7 @@ if (cartButton) {
         () => {
 
             window.location.href =
-                "/CLINIBOX/public/carrito";
+                window.cliniboxUrl('/carrito');
 
         }
     );

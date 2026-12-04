@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\AuditLogger;
 use App\Models\Product;
 use App\Models\StoreOperations;
 use App\Models\User;
@@ -125,6 +126,7 @@ class AdminController extends Controller
     public function patients(): void
     {
         $this->requireRole(['admin']);
+        AuditLogger::record((int) \auth_user()['id'], 'admin', 'read', 'patient_accounts');
 
         $patients = (new User())->patients();
         $success = \flash('success') ?? '';
@@ -156,6 +158,7 @@ class AdminController extends Controller
     {
         $this->requireRole(['admin']);
         $this->verifyCsrfToken();
+        AuditLogger::record((int) \auth_user()['id'], 'admin', 'create', 'patient_account');
 
         $name = trim(strip_tags($this->postString('nombre')));
         $email = strtolower($this->postString('email'));

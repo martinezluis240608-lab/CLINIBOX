@@ -21,21 +21,46 @@ function config(?string $key = null, $default = null)
 
 function url(string $path = ''): string
 {
-    $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
-    $base = rtrim($base, '/');
-
-    if ($base === '.') {
-        $base = '';
-    }
+    $base = app_base_path();
 
     $path = trim($path, '/');
 
     return $base . ($path === '' ? '/' : '/' . $path);
 }
 
+function app_base_path(): string
+{
+    $configured = getenv('CLINIBOX_BASE_PATH');
+    if ($configured !== false) {
+        $base = trim(str_replace('\\', '/', $configured), '/');
+        if ($base === '') {
+            return '';
+        }
+        if (preg_match('#(^|/)\.\.?(/|$)|[?\#:]#', $base)) {
+            throw new RuntimeException('CLINIBOX_BASE_PATH debe ser una ruta local sin segmentos relativos.');
+        }
+        return '/' . $base;
+    }
+
+    $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+    $base = rtrim($base, '/');
+    return $base === '' || $base === '.' ? '' : $base;
+}
+
 function asset(string $path): string
 {
     return url('assets/' . ltrim($path, '/'));
+}
+
+function rewrite_legacy_public_paths(string $content): string
+{
+    $marker = "\x1A_CLINIBOX_PUBLIC_BASE_\x1A";
+    $base = app_base_path();
+    $content = strtr($content, [
+        '/CLINIBOX/public' => $marker,
+        '/CLINIBOX/' => $base . '/',
+    ]);
+    return str_replace($marker, $base, $content);
 }
 
 function e($value): string

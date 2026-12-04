@@ -25,6 +25,22 @@ session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
 ]);
+$sessionHandler = strtolower((string) (getenv('CLINIBOX_SESSION_HANDLER') ?: 'files'));
+if ($sessionHandler === 'redis') {
+    $redisSessionPath = getenv('CLINIBOX_SESSION_SAVE_PATH') ?: '';
+    if (!extension_loaded('redis') || $redisSessionPath === '' ||
+        ini_set('session.save_handler', 'redis') === false || ini_set('session.save_path', $redisSessionPath) === false) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'El almacenamiento compartido de sesión no está configurado correctamente.';
+        exit;
+    }
+} elseif ($sessionHandler !== 'files') {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'El manejador de sesión configurado no está soportado.';
+    exit;
+}
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -56,9 +72,28 @@ try {
 
 use App\Core\Router;
 
+$_SERVER['CLINIBOX_REQUEST_ID'] = bin2hex(random_bytes(16));
+header('X-Request-ID: ' . $_SERVER['CLINIBOX_REQUEST_ID']);
+
 // Registra las rutas de la aplicacion y envia la peticion al controlador correspondiente.
 $router = new Router();
 $routes = require ROOT_PATH . DIRECTORY_SEPARATOR . 'routes' . DIRECTORY_SEPARATOR . 'web.php';
 $routes($router);
 
+ob_start();
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
+$responseBody = ob_get_clean();
+$contentType = '';
+foreach (headers_list() as $responseHeader) {
+    if (stripos($responseHeader, 'Content-Type:') === 0) {
+        $contentType = strtolower($responseHeader);
+        break;
+    }
+}
+if ($contentType === '' || strpos($contentType, 'text/html') !== false) {
+    $basePath = \app_base_path();
+    $responseBody = \rewrite_legacy_public_paths($responseBody);
+    $configScript = '<script>window.CLINIBOX_BASE_PATH=' . json_encode($basePath, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';window.cliniboxUrl=function(path){return window.CLINIBOX_BASE_PATH+"/"+String(path||"").replace(/^\\/+/,"");};</script>';
+    $responseBody = preg_replace('/(<head\b[^>]*>)/i', '$1' . $configScript, $responseBody, 1) ?? $responseBody;
+}
+echo $responseBody;

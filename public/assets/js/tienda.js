@@ -18,7 +18,7 @@ function escapeStoreHTML(value) {
 
 async function loadProductCatalog() {
     try {
-        const response = await fetch('/CLINIBOX/public/api/farmacia?resource=products', { credentials: 'same-origin', cache: 'no-store' });
+        const response = await fetch(window.cliniboxUrl('/api/farmacia') + '?resource=products', { credentials: 'same-origin', cache: 'no-store' });
         if (!response.ok) throw new Error('No se pudo cargar el catálogo.');
         const data = await response.json();
         products = (data.products || []).filter(product => Number(product.stock) > 0).map(product => ({
@@ -464,7 +464,7 @@ function getProductDetailUrl(product) {
         descripcion: getProductDescription(product)
     });
 
-    return `/CLINIBOX/public/producto?${params.toString()}`;
+    return `${window.cliniboxUrl('/producto')}?${params.toString()}`;
 
 }
 

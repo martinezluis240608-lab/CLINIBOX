@@ -2,17 +2,20 @@
 
 use App\Controllers\AdminController;
 use App\Controllers\StoreAdminController;
+use App\Controllers\SystemController;
 use App\Controllers\FarmaciaController;
 use App\Controllers\AuthController;
 use App\Controllers\ClinicController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
 use App\Controllers\MedicoController;
+use App\Controllers\MfaController;
 use App\Controllers\PacienteController;
 use App\Controllers\TiendaController;
 use App\Core\Router;
 
 return function (Router $router): void {
+    $router->get('/healthz', [SystemController::class, 'health']);
     $router->get('/', [HomeController::class, 'index']);
 
     // Tienda
@@ -42,6 +45,8 @@ return function (Router $router): void {
     $router->get('/auth/login.html', [AuthController::class, 'login']);
     $router->post('/login', [AuthController::class, 'attempt']);
     $router->post('/logout', [AuthController::class, 'logout']);
+    $router->get('/mfa/recovery-codes', [MfaController::class, 'recoveryCodes']);
+    $router->post('/mfa/recovery-codes', [MfaController::class, 'acknowledgeRecoveryCodes']);
 
     // Presentaciones públicas de médicos
     $router->get('/medicos', [HomeController::class, 'medicos']);

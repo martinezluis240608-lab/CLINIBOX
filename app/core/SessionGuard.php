@@ -17,6 +17,14 @@ final class SessionGuard
             return;
         }
 
+        if (!empty($_SESSION['mfa_recovery_codes_display'])) {
+            $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+            if (!str_ends_with(rtrim($requestPath, '/'), '/mfa/recovery-codes')) {
+                header('Location: ' . \url('/mfa/recovery-codes'));
+                exit;
+            }
+        }
+
         $now = time();
         $userId = filter_var($user['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $authenticatedAt = filter_var($_SESSION['auth_time'] ?? null, FILTER_VALIDATE_INT);
@@ -35,6 +43,11 @@ final class SessionGuard
         $role = ['doctor' => 'medico', 'patient' => 'paciente', 'administrador' => 'admin'][$role] ?? $role;
 
         if (!$current || strtolower((string) $current['estado']) !== 'activo' || $role !== ($user['role'] ?? null)) {
+            self::invalidate();
+            return;
+        }
+
+        if (MfaService::requiredFor($role) && empty($_SESSION['mfa_verified_at'])) {
             self::invalidate();
             return;
         }

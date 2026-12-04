@@ -47,8 +47,7 @@ class Router
     {
         // Quita query string y prefijo del proyecto para comparar rutas consistentes.
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
-        $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
-        $base = rtrim($base, '/');
+        $base = \app_base_path();
 
         if ($base !== '' && $base !== '/' && strpos($path, $base) === 0) {
             $path = substr($path, strlen($base));
