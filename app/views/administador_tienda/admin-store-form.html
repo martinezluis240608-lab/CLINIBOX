@@ -1,0 +1,10 @@
+<section class="admin-panel admin-form-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">NUEVA CUENTA</span><h2>Dar acceso a la tienda</h2><p>La cuenta tendrá el rol de administrador de tienda, sin permisos de superadministrador.</p></div></div>
+    <form class="admin-form-grid" action="admin/administradores" method="post" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+        <label class="admin-field"><span>Nombre completo <i>*</i></span><input name="nombre" maxlength="120" autocomplete="name" required></label>
+        <label class="admin-field"><span>Correo electrónico <i>*</i></span><input type="email" name="email" maxlength="160" autocomplete="email" required></label>
+        <label class="admin-field"><span>Contraseña inicial <i>*</i></span><input type="password" name="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+        <label class="admin-field"><span>Confirmar contraseña <i>*</i></span><input type="password" name="confirmar_password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+        <div class="admin-form-actions"><button class="admin-button" type="submit">Crear cuenta de tienda <span aria-hidden="true">→</span></button></div>
+    </form>
+</section>

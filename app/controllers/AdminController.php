@@ -164,6 +164,13 @@ class AdminController extends Controller
                 'email' => $patient['email'],
                 'phone' => $patient['telefono'] ?: 'Sin teléfono',
                 'createdAt' => date('d/m/Y', strtotime($patient['created_at'])),
+                'userId' => (int) $patient['user_id'],
+                'state' => $patient['estado'],
+                'stateClass' => $patient['estado'] === 'activo' ? 'badge-success' : 'badge-neutral',
+                'stateLabel' => $patient['estado'] === 'activo' ? 'Activo' : 'Inactivo',
+                'action' => $patient['estado'] === 'activo' ? 'Desactivar' : 'Reactivar',
+                'nextState' => $patient['estado'] === 'activo' ? 'inactivo' : 'activo',
+                'csrfToken' => $this->csrfToken(),
             ]);
         }
 
@@ -177,6 +184,89 @@ class AdminController extends Controller
         ], [
             'patientRows' => $rows !== '' ? $rows : $this->renderHtml('administador_tienda/pacientes-vacio'),
         ]);
+    }
+
+    public function setPatientStatus(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+        $id = filter_var($_POST['usuario_id'] ?? null, FILTER_VALIDATE_INT);
+        $status = $this->postString('estado');
+        if ($id === false || $id < 1 || !in_array($status, ['activo', 'inactivo'], true) ||
+            !(new User())->setAccountStatus($id, 'paciente', $status)) {
+            \set_flash('error', 'No se pudo actualizar el estado de esa cuenta de paciente.');
+        } else {
+            \set_flash('success', $status === 'activo' ? 'Cuenta de paciente reactivada.' : 'Cuenta de paciente desactivada.');
+        }
+        $this->redirect('/admin/pacientes');
+    }
+
+    public function doctors(): void
+    {
+        $this->requireRole(['admin']);
+        $this->adminView('medicos', 'Médicos', 'Médicos', 'doctors');
+    }
+
+    public function doctorsData(): void
+    {
+        $this->requireRole(['admin']);
+        $this->respondJson([
+            'doctors' => (new User())->doctors(),
+            'csrfToken' => $this->csrfToken(),
+            'adminName' => \auth_user()['name'] ?? 'Superadministrador',
+            'success' => \flash('success'),
+            'error' => \flash('error'),
+        ]);
+    }
+
+    public function createDoctor(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+        $name = trim(strip_tags($this->postString('nombre')));
+        $email = strtolower($this->postString('email'));
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['confirmar_password'] ?? '';
+        $license = $this->postString('cedula_profesional');
+        $specialty = trim(strip_tags($this->postString('especialidad')));
+        $phone = $this->postString('telefono');
+
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160 ||
+            !is_string($password) || strlen($password) < 12 || strlen($password) > 200 ||
+            !is_string($confirmation) || $password !== $confirmation ||
+            strlen($license) > 40 || $specialty === '' || mb_strlen($specialty, 'UTF-8') > 120 || strlen($phone) > 30) {
+            \set_flash('error', 'Revisa los datos. La contraseña debe tener 12 caracteres o más y coincidir con su confirmación.');
+            $this->redirect('/admin/medicos');
+        }
+
+        try {
+            (new User())->createDoctorAccount($name, $email, $password, $license, $specialty, $phone);
+            \set_flash('success', 'La cuenta y el perfil del médico se guardaron en la base de datos.');
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                \set_flash('error', 'Ese correo o cédula profesional ya está registrado.');
+            } else {
+                error_log('CliniBox admin doctor creation DB: ' . $exception->getMessage());
+                \set_flash('error', 'No se pudo guardar el médico. Revisa la conexión a la base de datos.');
+            }
+        }
+        $this->redirect('/admin/medicos');
+    }
+
+    public function setDoctorStatus(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+        $id = filter_var($_POST['usuario_id'] ?? null, FILTER_VALIDATE_INT);
+        $status = $this->postString('estado');
+        if ($id === false || $id < 1 || !in_array($status, ['activo', 'inactivo'], true) ||
+            !(new User())->setAccountStatus($id, 'medico', $status)) {
+            \set_flash('error', 'No se pudo actualizar el estado de esa cuenta médica.');
+        } else {
+            \set_flash('success', $status === 'activo' ? 'Cuenta médica reactivada.' : 'Cuenta médica desactivada.');
+        }
+        $this->redirect('/admin/medicos');
     }
 
     public function createPatient(): void
@@ -277,7 +367,19 @@ class AdminController extends Controller
     public function administrators(): void
     {
         $this->requireRole(['admin']);
-        $this->adminView('administradores', 'Administrador principal', 'Administrador principal', 'administrators');
+        $administrators = (new User())->storeAdministrators();
+        $hasActiveStoreAdministrator = count(array_filter(
+            $administrators,
+            static fn(array $administrator): bool => $administrator['estado'] === 'activo'
+        )) > 0;
+        $storeAdminForm = $hasActiveStoreAdministrator
+            ? $this->renderHtml('administador_tienda/admin-store-current')
+            : $this->renderHtml('administador_tienda/admin-store-form', [
+                'csrfToken' => $this->csrfToken(),
+            ]);
+        $this->adminView('administradores', 'Administradores de tienda', 'Administradores de tienda', 'administrators', [], [
+            'storeAdminForm' => $storeAdminForm,
+        ]);
     }
 
     public function administratorsData(): void
@@ -285,12 +387,68 @@ class AdminController extends Controller
         $this->requireRole(['admin']);
 
         $this->respondJson([
-            'administrators' => (new User())->activeAdmins(),
+            'administrators' => (new User())->storeAdministrators(),
             'csrfToken' => $this->csrfToken(),
             'adminName' => \auth_user()['name'] ?? 'Administrador',
             'success' => \flash('success'),
             'error' => \flash('error'),
         ]);
+    }
+
+    public function createStoreAdministrator(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+        $name = trim(strip_tags($this->postString('nombre')));
+        $email = strtolower($this->postString('email'));
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['confirmar_password'] ?? '';
+
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160 ||
+            !is_string($password) || strlen($password) < 12 || strlen($password) > 200 ||
+            !is_string($confirmation) || $password !== $confirmation) {
+            \set_flash('error', 'Completa los datos y usa una contraseña de 12 caracteres o más que coincida con su confirmación.');
+            $this->redirect('/admin/administradores');
+        }
+
+        try {
+            (new User())->createStoreAdministrator($name, $email, $password);
+            \set_flash('success', 'Cuenta de tienda creada.');
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                $databaseMessage = (string) ($exception->errorInfo[2] ?? '');
+                \set_flash(
+                    'error',
+                    str_contains($databaseMessage, 'uq_usuarios_admin_tienda_activo_unico')
+                        ? 'Ya existe una cuenta de tienda activa. Desactívala antes de crear otra.'
+                        : 'Ese correo ya tiene una cuenta registrada.'
+                );
+            } else {
+                error_log('CliniBox store admin creation DB: ' . $exception->getMessage());
+                \set_flash('error', 'No se pudo guardar la cuenta de tienda. Revisa la conexión a la base de datos.');
+            }
+        }
+        $this->redirect('/admin/administradores');
+    }
+
+    public function setStoreAdministratorStatus(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+        $id = filter_var($_POST['usuario_id'] ?? null, FILTER_VALIDATE_INT);
+        $status = $this->postString('estado');
+        try {
+            if ($id === false || $id < 1 || !in_array($status, ['activo', 'inactivo'], true) ||
+                !(new User())->setAccountStatus($id, 'admin_tienda', $status)) {
+                \set_flash('error', 'No se pudo actualizar el estado de esa cuenta de tienda.');
+            } else {
+                \set_flash('success', $status === 'activo' ? 'Cuenta de tienda reactivada.' : 'Cuenta de tienda desactivada.');
+            }
+        } catch (PDOException $exception) {
+            \set_flash('error', 'Ya hay otra cuenta de tienda activa. Desactívala antes de reactivar esta cuenta.');
+        }
+        $this->redirect('/admin/administradores');
     }
 
     public function setup(): void
@@ -376,7 +534,7 @@ class AdminController extends Controller
             $fragments['logo'] = trim($this->renderHtml($directory . 'logo'));
         } else {
             $navigation = array_fill_keys(
-                ['summaryActive', 'productsActive', 'inventoryActive', 'patientsActive', 'administratorsActive',
+                ['summaryActive', 'productsActive', 'inventoryActive', 'patientsActive', 'doctorsActive', 'administratorsActive',
                  'ventasActive', 'clientesActive', 'buzonActive', 'reportesActive', 'comprasgastosActive',
                  'facturacionActive', 'empleadosiaActive'],
                 ''
@@ -385,11 +543,15 @@ class AdminController extends Controller
             $adminName = \auth_user()['name'] ?? 'Administrador';
             $roleNavigation = [
                 'patientsLink' => '',
+                'doctorsLink' => '',
                 'administratorsLink' => '',
             ];
             if (\auth_role() === 'admin') {
                 $roleNavigation['patientsLink'] = $this->renderHtml($directory . 'pacientes-link', [], [
                     'patientsActive' => $navigation['patientsActive'],
+                ]);
+                $roleNavigation['doctorsLink'] = $this->renderHtml($directory . 'medicos-link', [], [
+                    'doctorsActive' => $navigation['doctorsActive'],
                 ]);
                 $roleNavigation['administratorsLink'] = $this->renderHtml($directory . 'administradores-link', [], [
                     'administratorsActive' => $navigation['administratorsActive'],
@@ -398,6 +560,7 @@ class AdminController extends Controller
             $fragments['sidebar'] = $this->renderHtml($directory . 'sidebar', [
                 'adminName' => $adminName,
                 'adminInitial' => mb_substr((string) $adminName, 0, 1, 'UTF-8'),
+                'roleLabel' => \role_name(\auth_role()),
                 'csrfToken' => $this->csrfToken(),
                 'logoutUrl' => \url('/logout'),
             ], $roleNavigation + $navigation);

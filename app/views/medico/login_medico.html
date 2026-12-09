@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} | CliniBox</title>
+<link rel="stylesheet" href="/CLINIBOX/public/assets/css/login_medico.css?v=20261123.1">
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
+    <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
+</head>
+<body class="auth-page" data-register-open="{{registerOpen}}" data-login-error="{{error}}" data-mfa-mode="{{mfaMode}}">
+<main class="auth-shell" id="authShell">
+    <section class="form-panel login-panel" aria-label="Iniciar sesión">
+        <a class="brand" href="/CLINIBOX/index.html" aria-label="CliniBox, inicio">
+            <span class="brand-icon">♡</span><span><strong>CliniBox</strong><small>Tu salud, nuestra prioridad</small></span>
+        </a>
+        <form class="auth-form" method="POST" action="{{loginUrl}}">
+            <h1>LOGIN</h1>
+            <p class="form-intro">Ingresa con tu correo y contraseña</p>
+            <p id="loginError" class="register-notice" role="alert">{{error}}</p>
+            <p id="loginSuccess" class="register-notice" role="status">{{success}}</p>
+            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+            <label for="loginEmail">Correo electrónico</label>
+            <input id="loginEmail" name="email" type="email" autocomplete="username" placeholder="tucorreo@clinica.com" required>
+            <label for="loginPassword">Contraseña</label>
+            <div class="password-field"><input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button type="button" class="toggle-password" data-target="loginPassword" aria-label="Mostrar contraseña">◉</button></div>
+            <a class="forgot-link" href="{{loginUrl}}">¿Olvidaste tu contraseña?</a>
+            <button class="submit-button" type="submit">Iniciar sesión</button>
+            <p class="mobile-switch">¿No tienes una cuenta? <button type="button" data-show-register>Registrar</button></p>
+        </form>
+    </section>
+
+    <section class="form-panel register-panel" aria-label="Registro">
+        <a class="brand" href="/CLINIBOX/index.html" aria-label="CliniBox, inicio">
+            <span class="brand-icon">♡</span><span><strong>CliniBox</strong><small>Tu salud, nuestra prioridad</small></span>
+        </a>
+        <form class="auth-form register-form" id="registerForm" method="POST" action="{{registerUrl}}">
+            <h1>REGISTRAR</h1>
+            <p class="form-intro">Crea tu cuenta de paciente. Los datos quedan guardados en CliniBox.</p>
+            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+            <label for="registerName">Nombre completo</label>
+            <input id="registerName" name="nombre" type="text" autocomplete="name" placeholder="Tu nombre" required>
+            <label for="registerEmail">Correo electrónico</label>
+            <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="tucorreo@clinica.com" required>
+            <label for="registerPassword">Contraseña</label>
+            <div class="password-field"><input id="registerPassword" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="200" required><button type="button" class="toggle-password" data-target="registerPassword" aria-label="Mostrar contraseña">◉</button></div>
+            <label for="registerPasswordConfirm">Confirmar contraseña</label>
+            <input id="registerPasswordConfirm" name="confirmar_password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+            <button class="submit-button" type="submit">Crear cuenta</button>
+            <p class="mobile-switch">¿Ya tienes una cuenta? <button type="button" data-show-login>Login</button></p>
+            <p class="register-notice" id="registerNotice" role="alert">{{error}}</p>
+        </form>
+    </section>
+
+    <section class="form-panel mfa-panel" aria-label="Verificación de seguridad">
+        <a class="brand" href="/CLINIBOX/index.html" aria-label="CliniBox, inicio">
+            <span class="brand-icon">♡</span><span><strong>CliniBox</strong><small>Tu salud, nuestra prioridad</small></span>
+        </a>
+        <form class="auth-form" method="POST" action="{{loginUrl}}">
+            <h1>VERIFICACIÓN</h1>
+            <p class="form-intro">Confirma el acceso de {{mfaEmail}}.</p>
+            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+            <p id="mfaError" class="register-notice" role="alert">{{error}}</p>
+            <div class="mfa-enrollment-details">
+                <p>Agrega esta cuenta a tu aplicación de autenticación. Si no puedes abrir el enlace, captura esta clave manualmente:</p>
+                <p class="mfa-secret"><strong>{{mfaSecret}}</strong></p>
+                <a href="{{mfaUri}}">Abrir en la aplicación de autenticación</a>
+            </div>
+            <label for="mfaCode">Código de la aplicación o de recuperación</label>
+            <input id="mfaCode" name="mfa_code" type="text" inputmode="text" autocomplete="one-time-code" maxlength="32" required autofocus>
+            <button class="submit-button" type="submit">Verificar acceso</button>
+        </form>
+    </section>
+
+    <div class="blue-pane" aria-live="polite">
+        <a class="pane-brand" href="/CLINIBOX/index.html"><span class="brand-icon">♡</span><span><strong>CliniBox</strong><small>Tu salud, nuestra prioridad</small></span></a>
+        <div class="pane-copy pane-login-copy"><h2>Hola, bienvenido a CliniBox</h2><p>¿No tienes una cuenta?</p><button type="button" class="outline-button" data-show-register>Registrar</button></div>
+        <div class="pane-copy pane-register-copy"><h2>¡Bienvenido de nuevo!</h2><p>¿Ya tienes una cuenta?</p><button type="button" class="outline-button" data-show-login>Login</button></div>
+    </div>
+</main>
+<script>
+(() => {
+    const shell = document.getElementById('authShell');
+    if (new URLSearchParams(window.location.search).get('error') === '1') {
+        document.getElementById('loginError').classList.add('visible');
+    }
+    const loginError = document.body.dataset.loginError;
+    if (loginError) {
+        document.getElementById('loginError').classList.add('visible');
+        document.getElementById('registerNotice').textContent = loginError;
+        document.getElementById('registerNotice').classList.add('visible');
+    }
+    if (document.getElementById('loginSuccess').textContent.trim()) {
+        document.getElementById('loginSuccess').classList.add('visible');
+    }
+    if (document.body.dataset.registerOpen === '1') shell.classList.add('show-register');
+    if (document.body.dataset.mfaMode) {
+        shell.classList.add('show-mfa');
+        if (document.body.dataset.mfaMode !== 'enroll') document.querySelector('.mfa-enrollment-details').hidden = true;
+        if (document.body.dataset.loginError) document.getElementById('mfaError').classList.add('visible');
+    }
+    document.querySelectorAll('[data-show-register]').forEach(button => button.addEventListener('click', () => shell.classList.add('show-register')));
+    document.querySelectorAll('[data-show-login]').forEach(button => button.addEventListener('click', () => shell.classList.remove('show-register')));
+    document.querySelectorAll('.toggle-password').forEach(button => button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.target);
+        input.type = input.type === 'password' ? 'text' : 'password';
+    }));
+})();
+</script>
+</body>
+</html>

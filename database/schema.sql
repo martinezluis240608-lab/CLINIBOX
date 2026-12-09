@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `admin_activo_unico` TINYINT GENERATED ALWAYS AS (
     CASE WHEN `rol` = 'admin' AND `estado` = 'activo' THEN 1 ELSE NULL END
   ) STORED,
+  `admin_tienda_activo_unico` TINYINT GENERATED ALWAYS AS (
+    CASE WHEN `rol` = 'admin_tienda' AND `estado` = 'activo' THEN 1 ELSE NULL END
+  ) STORED,
   `ultimo_acceso` DATETIME NULL,
   `mfa_secret_enc` VARBINARY(256) NULL,
   `mfa_last_counter` BIGINT NULL,
@@ -38,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_usuarios_email` (`email`),
   UNIQUE KEY `uq_usuarios_admin_activo_unico` (`admin_activo_unico`),
+  UNIQUE KEY `uq_usuarios_admin_tienda_activo_unico` (`admin_tienda_activo_unico`),
   KEY `idx_usuarios_rol_estado` (`rol`,`estado`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

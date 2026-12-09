@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="doctors">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading"><div><p class="admin-eyebrow">Cuentas clínicas</p><h1>Médicos</h1><p class="admin-page-description">Registra médicos y administra su acceso. La cuenta y el perfil profesional se guardan juntos.</p></div></header>
+        <div class="admin-alert alert-error" role="alert" data-feedback hidden></div>
+        <section class="admin-panel admin-form-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">NUEVA CUENTA</span><h2>Dar de alta un médico</h2></div></div>
+            <form class="admin-form-grid" action="admin/medicos" method="post" autocomplete="off">
+                <input type="hidden" name="csrf_token" data-csrf-token>
+                <label class="admin-field"><span>Nombre completo <i>*</i></span><input name="nombre" maxlength="120" autocomplete="name" required></label>
+                <label class="admin-field"><span>Correo electrónico <i>*</i></span><input type="email" name="email" maxlength="160" autocomplete="email" required></label>
+                <label class="admin-field"><span>Contraseña inicial <i>*</i></span><input type="password" name="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+                <label class="admin-field"><span>Confirmar contraseña <i>*</i></span><input type="password" name="confirmar_password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+                <label class="admin-field"><span>Cédula profesional</span><input name="cedula_profesional" maxlength="40"></label>
+                <label class="admin-field"><span>Especialidad <i>*</i></span><input name="especialidad" maxlength="120" value="Medicina general" required></label>
+                <label class="admin-field"><span>Teléfono</span><input name="telefono" maxlength="30" autocomplete="tel"></label>
+                <div class="admin-form-actions"><button class="admin-button" type="submit">Crear cuenta médica <span aria-hidden="true">→</span></button></div>
+            </form>
+        </section>
+        <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">CUENTAS REGISTRADAS</span><h2>Médicos <span class="admin-count" data-doctor-count>0</span></h2></div></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Médico</th><th>Correo electrónico</th><th>Especialidad</th><th>Cédula</th><th>Estado</th><th></th></tr></thead><tbody data-doctor-rows><tr><td colspan="6"><div class="admin-empty-inline"><strong>Cargando médicos</strong><span>Estamos consultando la base de datos.</span></div></td></tr></tbody></table></div>
+        </section>
+    </div></main>
+</div>
+</body>
+</html>

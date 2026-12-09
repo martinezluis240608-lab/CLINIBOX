@@ -299,7 +299,7 @@ class StoreAdminController extends AdminController
 
     private function today(): DateTimeImmutable
     {
-        return new DateTimeImmutable('today', new DateTimeZone('America/Guatemala'));
+        return new DateTimeImmutable('today', new DateTimeZone('America/Mexico_City'));
     }
 
     private function date($value): DateTimeImmutable

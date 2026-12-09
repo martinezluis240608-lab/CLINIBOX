@@ -14,7 +14,7 @@ final class MfaService
 
     public static function requiredFor(string $role): bool
     {
-        if (!in_array($role, ['admin', 'medico', 'farmacia'], true)) {
+        if (!in_array($role, ['admin', 'admin_tienda', 'medico', 'farmacia'], true)) {
             return false;
         }
 

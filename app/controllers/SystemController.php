@@ -14,10 +14,12 @@ final class SystemController extends Controller
         header('Cache-Control: no-store, private');
         try {
             Database::connection()->query('SELECT 1')->fetchColumn();
-            $this->json(['status' => 'ok']);
+            http_response_code(200);
+            echo json_encode(['status' => 'ok'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         } catch (Throwable $error) {
             error_log('CliniBox health check: ' . $error->getMessage());
-            $this->json(['status' => 'unavailable'], 503);
+            http_response_code(503);
+            echo json_encode(['status' => 'unavailable'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         }
     }
 }

@@ -14,7 +14,7 @@ return [
     'roles' => [
         'medico' => 'Medico',
         'paciente' => 'Paciente',
-        'admin' => 'Administrador',
+        'admin' => 'Superadministrador',
         'admin_tienda' => 'Administrador de tienda',
         'farmacia' => 'Farmacia',
     ],

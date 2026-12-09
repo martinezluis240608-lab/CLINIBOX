@@ -25,8 +25,82 @@ class AuthController extends Controller
         $this->view('medico/login_medico', [
             'title' => 'Iniciar sesión',
             'csrfToken' => $this->csrfToken(),
-            'error' => \flash('error'),
-            'success' => \flash('success'),
+            'error' => \flash('error') ?? '',
+            'success' => \flash('success') ?? '',
+            'loginUrl' => \url('/login'),
+            'registerUrl' => \url('/registro'),
+            'registerOpen' => false,
+            'mfaMode' => '',
+            'mfaEmail' => '',
+            'mfaSecret' => '',
+            'mfaUri' => '',
+        ]);
+    }
+
+    public function registerForm(): void
+    {
+        if (\auth_user()) {
+            $this->redirect($this->destinationFor((string) \auth_role()));
+        }
+
+        $this->view('medico/login_medico', [
+            'title' => 'Registro de paciente',
+            'csrfToken' => $this->csrfToken(),
+            'error' => \flash('error') ?? '',
+            'success' => \flash('success') ?? '',
+            'loginUrl' => \url('/login'),
+            'registerUrl' => \url('/registro'),
+            'registerOpen' => true,
+            'mfaMode' => '',
+            'mfaEmail' => '',
+            'mfaSecret' => '',
+            'mfaUri' => '',
+        ]);
+    }
+
+    public function register(): void
+    {
+        if (!$this->authCsrfIsValid()) {
+            \set_flash('error', 'El formulario expiró. Recarga la página e inténtalo de nuevo.');
+            $this->redirect('/registro');
+        }
+
+        $name = trim(strip_tags(is_string($_POST['nombre'] ?? null) ? $_POST['nombre'] : ''));
+        $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['confirmar_password'] ?? '';
+
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160 ||
+            !is_string($password) || strlen($password) < 12 || strlen($password) > 200 ||
+            !is_string($confirmation) || !hash_equals($password, $confirmation)) {
+            \set_flash('error', 'Completa los datos y usa una contraseña de 12 caracteres o más que coincida con su confirmación.');
+            $this->redirect('/registro');
+        }
+
+        try {
+            $limit = (new RateLimiter())->consume('patient-register-ip', RateLimiter::clientAddress(), 10, 3600);
+            if (!$limit['allowed']) {
+                header('Retry-After: ' . $limit['retry_after']);
+                \set_flash('error', 'Se alcanzó el límite de registros desde esta conexión. Intenta más tarde.');
+                $this->redirect('/registro');
+            }
+            $userId = (new User())->createPatientAccount($name, $email, $password);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                \set_flash('error', 'Ese correo ya tiene una cuenta registrada.');
+                $this->redirect('/registro');
+            }
+            error_log('CliniBox patient registration DB: ' . $exception->getMessage());
+            \set_flash('error', 'No se pudo guardar el registro. Revisa la conexión a la base de datos e inténtalo de nuevo.');
+            $this->redirect('/registro');
+        }
+
+        $this->startSession([
+            'id' => $userId,
+            'name' => $name,
+            'email' => $email,
+            'role' => 'paciente',
         ]);
     }
 
@@ -199,12 +273,15 @@ class AuthController extends Controller
         $this->view('medico/login_medico', [
             'title' => 'Verificación segura',
             'csrfToken' => $this->csrfToken(),
-            'error' => $error,
-            'success' => null,
+            'error' => $error ?? '',
+            'success' => '',
             'mfaMode' => $mode,
             'mfaEmail' => $pending['user']['email'] ?? '',
             'mfaSecret' => $secret,
             'mfaUri' => $secret !== '' ? MfaService::provisioningUri((string) ($pending['user']['email'] ?? ''), $secret) : '',
+            'loginUrl' => \url('/login'),
+            'registerUrl' => \url('/registro'),
+            'registerOpen' => false,
         ]);
     }
 
@@ -276,7 +353,14 @@ class AuthController extends Controller
             'title' => 'Iniciar sesión',
             'csrfToken' => $this->csrfToken(),
             'error' => $message,
-            'success' => null,
+            'success' => '',
+            'loginUrl' => \url('/login'),
+            'registerUrl' => \url('/registro'),
+            'registerOpen' => false,
+            'mfaMode' => '',
+            'mfaEmail' => '',
+            'mfaSecret' => '',
+            'mfaUri' => '',
         ]);
     }
 }

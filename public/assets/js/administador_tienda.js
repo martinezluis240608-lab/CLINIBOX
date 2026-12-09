@@ -320,7 +320,7 @@
             applyChrome(data);
             setText('[data-admin-count]', data.administrators.length);
             if (data.administrators.length === 0) {
-                renderEmptyRow(rows, 4, 'No hay administradores activos', 'Las nuevas cuentas aparecerán aquí después de crearlas.');
+                renderEmptyRow(rows, 5, 'No hay cuentas de tienda', 'Las nuevas cuentas aparecerán aquí después de crearlas.');
                 return;
             }
 
@@ -334,14 +334,68 @@
                 userCell.append(user);
                 row.append(userCell, cell(administrator.email), cell(administrator.created_at, 'admin-date'));
                 const status = element('td');
-                const badge = element('span', undefined, 'admin-badge badge-success');
-                badge.append(element('i'), document.createTextNode('Activo'));
+                const active = administrator.estado === 'activo';
+                const badge = element('span', undefined, `admin-badge ${active ? 'badge-success' : 'badge-neutral'}`);
+                badge.append(element('i'), document.createTextNode(active ? 'Activo' : 'Inactivo'));
                 status.append(badge);
                 row.append(status);
+                const actionCell = element('td');
+                const form = element('form');
+                form.method = 'post';
+                form.action = new URL('admin/administradores/estado', document.baseURI).href;
+                const csrf = element('input'); csrf.type = 'hidden'; csrf.name = 'csrf_token'; csrf.value = data.csrfToken;
+                const userId = element('input'); userId.type = 'hidden'; userId.name = 'usuario_id'; userId.value = administrator.id;
+                const state = element('input'); state.type = 'hidden'; state.name = 'estado'; state.value = active ? 'inactivo' : 'activo';
+                const button = element('button', active ? 'Desactivar' : 'Reactivar', 'admin-row-link'); button.type = 'submit';
+                form.append(csrf, userId, state, button);
+                actionCell.append(form);
+                row.append(actionCell);
                 rows.append(row);
             }
         } catch (error) {
             renderEmptyRow(rows, 4, 'No se pudieron cargar las cuentas', 'Recarga la página o verifica tu conexión y acceso.');
+            showFeedback(error.message);
+        }
+    };
+
+    const renderDoctors = async () => {
+        const rows = document.querySelector('[data-doctor-rows]');
+        try {
+            const data = await fetchData('medicos');
+            applyChrome(data);
+            setText('[data-doctor-count]', data.doctors.length);
+            if (data.doctors.length === 0) {
+                renderEmptyRow(rows, 6, 'No hay médicos registrados', 'Las cuentas nuevas aparecerán aquí después de crearlas.');
+                return;
+            }
+
+            rows.replaceChildren();
+            for (const doctor of data.doctors) {
+                const row = element('tr');
+                const name = element('td');
+                name.append(element('strong', doctor.nombre), element('br'));
+                name.append(element('small', doctor.telefono || 'Sin teléfono'));
+                row.append(name, cell(doctor.email), cell(doctor.especialidad), cell(doctor.cedula_profesional || '—'));
+                const active = doctor.estado === 'activo';
+                const status = element('td');
+                const badge = element('span', active ? 'Activo' : 'Inactivo', `admin-badge ${active ? 'badge-success' : 'badge-neutral'}`);
+                status.append(badge);
+                row.append(status);
+                const action = element('td');
+                const form = element('form');
+                form.method = 'post';
+                form.action = new URL('admin/medicos/estado', document.baseURI).href;
+                const csrf = element('input'); csrf.type = 'hidden'; csrf.name = 'csrf_token'; csrf.value = data.csrfToken;
+                const userId = element('input'); userId.type = 'hidden'; userId.name = 'usuario_id'; userId.value = doctor.user_id;
+                const state = element('input'); state.type = 'hidden'; state.name = 'estado'; state.value = active ? 'inactivo' : 'activo';
+                const button = element('button', active ? 'Desactivar' : 'Reactivar', 'admin-row-link'); button.type = 'submit';
+                form.append(csrf, userId, state, button);
+                action.append(form);
+                row.append(action);
+                rows.append(row);
+            }
+        } catch (error) {
+            renderEmptyRow(rows, 6, 'No se pudieron cargar los médicos', 'Recarga la página o verifica la conexión a la base de datos.');
             showFeedback(error.message);
         }
     };
@@ -369,5 +423,6 @@
     }
     if (page === 'inventory') renderInventory();
     if (page === 'administrators') renderAdministrators();
+    if (page === 'doctors') renderDoctors();
     if (page === 'setup') renderSetup();
 })();

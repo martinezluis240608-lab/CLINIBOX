@@ -39,12 +39,14 @@ return function (Router $router): void {
 
     // Autenticación (Unificado para Pacientes y Médicos)
     $router->get('/login', [AuthController::class, 'login']);
+    $router->get('/registro', [AuthController::class, 'registerForm']);
     $router->get('/login.html', [AuthController::class, 'login']);
     $router->get('/login_medico', [AuthController::class, 'login']);
     $router->get('/login_medico.html', [AuthController::class, 'login']);
     $router->get('/medico/login_medico.html', [AuthController::class, 'login']);
     $router->get('/auth/login.html', [AuthController::class, 'login']);
     $router->post('/login', [AuthController::class, 'attempt']);
+    $router->post('/registro', [AuthController::class, 'register']);
     $router->post('/logout', [AuthController::class, 'logout']);
     $router->get('/mfa/recovery-codes', [MfaController::class, 'recoveryCodes']);
     $router->post('/mfa/recovery-codes', [MfaController::class, 'acknowledgeRecoveryCodes']);
@@ -116,6 +118,8 @@ return function (Router $router): void {
     // Dashboard & Admin
     $router->get('/dashboard', [DashboardController::class, 'index']);
     $router->get('/admin', [AdminController::class, 'index']);
+    $router->get('/admin/ventas', [StoreAdminController::class, 'sales']);
+    $router->post('/admin/ventas', [StoreAdminController::class, 'saveSale']);
     $router->get('/admin/clientes', [StoreAdminController::class, 'clients']);
     $router->post('/admin/clientes', [StoreAdminController::class, 'saveClient']);
     $router->get('/admin/buzon', [StoreAdminController::class, 'messages']);
@@ -130,6 +134,7 @@ return function (Router $router): void {
     $router->get('/admin/api/productos', [AdminController::class, 'productsData']);
     $router->get('/admin/api/inventario', [AdminController::class, 'inventoryData']);
     $router->get('/admin/api/administradores', [AdminController::class, 'administratorsData']);
+    $router->get('/admin/api/medicos', [AdminController::class, 'doctorsData']);
     $router->get('/admin/api/configurar', [AdminController::class, 'setupData']);
     $router->get('/admin/productos', [AdminController::class, 'products']);
     $router->post('/admin/productos/guardar', [AdminController::class, 'saveProduct']);
@@ -137,7 +142,13 @@ return function (Router $router): void {
     $router->post('/admin/inventario/ajustar', [AdminController::class, 'adjustStock']);
     $router->get('/admin/pacientes', [AdminController::class, 'patients']);
     $router->post('/admin/pacientes', [AdminController::class, 'createPatient']);
+    $router->post('/admin/pacientes/estado', [AdminController::class, 'setPatientStatus']);
+    $router->get('/admin/medicos', [AdminController::class, 'doctors']);
+    $router->post('/admin/medicos', [AdminController::class, 'createDoctor']);
+    $router->post('/admin/medicos/estado', [AdminController::class, 'setDoctorStatus']);
     $router->get('/admin/administradores', [AdminController::class, 'administrators']);
+    $router->post('/admin/administradores', [AdminController::class, 'createStoreAdministrator']);
+    $router->post('/admin/administradores/estado', [AdminController::class, 'setStoreAdministratorStatus']);
     $router->get('/admin/configurar', [AdminController::class, 'setup']);
     $router->post('/admin/configurar', [AdminController::class, 'createFirstAdministrator']);
 };
