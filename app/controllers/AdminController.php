@@ -68,6 +68,7 @@ class AdminController extends Controller
         $barcode = $this->postString('codigo_barras');
         $category = $this->postString('categoria');
         $description = $this->postString('descripcion');
+        $imageUrl = $this->postString('imagen_url');
         $price = filter_var($_POST['precio'] ?? null, FILTER_VALIDATE_FLOAT);
         $costRaw = trim((string) ($_POST['costo'] ?? ''));
         $marginRaw = trim((string) ($_POST['margen_porcentaje'] ?? ''));
@@ -86,7 +87,9 @@ class AdminController extends Controller
             $id === false || $id < 0 || $name === '' || strlen($name) > 160 ||
             ($sku !== '' && !preg_match('/^[A-Za-z0-9-]{2,60}$/D', $sku)) ||
             ($barcode !== '' && !preg_match('/^[A-Za-z0-9-]{6,32}$/D', $barcode)) ||
-            !$validCategory || strlen($category) > 120 || $price === false || $price < 0 ||
+            !$validCategory || strlen($category) > 120 || strlen($imageUrl) > 500 ||
+            ($imageUrl !== '' && !preg_match('~^(https://[^\s]+|/CLINIBOX/public/assets/images/products/[A-Za-z0-9._-]+)$~', $imageUrl)) ||
+            $price === false || $price < 0 ||
             ($costRaw !== '' && ($cost === false || $cost < 0)) ||
             ($marginRaw !== '' && ($margin === false || $margin < 0 || $margin > 10000)) ||
             (($costRaw === '') !== ($marginRaw === '')) ||
@@ -103,6 +106,7 @@ class AdminController extends Controller
             'nombre' => $name,
             'categoria' => $category,
             'descripcion' => $description,
+            'imagen_url' => $imageUrl !== '' ? $imageUrl : null,
             'costo' => $cost,
             'margen_porcentaje' => $margin,
             'precio' => $price,

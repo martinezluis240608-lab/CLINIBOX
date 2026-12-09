@@ -105,7 +105,7 @@
             card.style.animationDelay = (index * 60) + 'ms';
             card.innerHTML = '<div class="category-product-image">' +
                 '<button class="category-favorite-button' + (isFavorite ? ' active' : '') + '" type="button" aria-label="' + (isFavorite ? 'Quitar de' : 'Agregar a') + ' favoritos" aria-pressed="' + String(Boolean(isFavorite)) + '"><i data-lucide="heart"></i></button>' +
-                '<span>' + escapeHtml(product.emoji || '💊') + '</span></div>' +
+                (product.image_url ? '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '" loading="lazy">' : '<span>' + escapeHtml(product.emoji || '💊') + '</span>') + '</div>' +
                 '<div class="category-product-info"><h3>' + escapeHtml(product.name) + '</h3>' +
                 '<small class="product-barcode-meta">Código: ' + escapeHtml(product.barcode || 'No registrado') + '</small>' +
                 '<p class="category-product-description">' + escapeHtml(product.description || 'Sin descripción registrada.') + '</p>' +
@@ -118,7 +118,7 @@
             favoriteButton.addEventListener('click', function () {
                 const added = window.cliniboxFavorites.toggle({
                     id: favoriteId(product), name: product.name, category: product.category,
-                    price: Number(product.price), emoji: product.emoji || '💊', oldPrice: Number(product.price)
+                    price: Number(product.price), emoji: product.emoji || '💊', image_url: product.image_url || '', oldPrice: Number(product.price)
                 });
                 favoriteButton.classList.toggle('active', added);
                 favoriteButton.setAttribute('aria-pressed', String(added));
@@ -130,7 +130,7 @@
                 window.cliniboxCart.add({
                     id: Number(product.id), name: product.name, category: product.category,
                     price: Number(product.price), oldPrice: Number(product.price),
-                    emoji: product.emoji || '💊', barcode: product.barcode, quantity: 1
+                    emoji: product.emoji || '💊', image_url: product.image_url || '', barcode: product.barcode, quantity: 1
                 });
                 addButton.classList.add('added');
                 addButton.innerHTML = '<i data-lucide="check" aria-hidden="true"></i>';

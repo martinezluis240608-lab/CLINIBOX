@@ -21,7 +21,7 @@ class Pharmacy
     {
         $statement = $this->db->query(
             'SELECT id, codigo_barras AS barcode, nombre AS name, categoria AS category,
-                    descripcion AS description, precio AS price, stock, stock_minimo AS min_stock, emoji
+                    descripcion AS description, precio AS price, stock, stock_minimo AS min_stock, emoji, imagen_url AS image_url
              FROM productos WHERE activo = 1 ORDER BY nombre'
         );
 
@@ -33,7 +33,7 @@ class Pharmacy
         $statement = $this->db->query(
             'SELECT id, sku, codigo_barras AS barcode, nombre AS name, categoria AS category,
                     descripcion AS description, costo AS cost, margen_porcentaje AS margin,
-                    precio AS price, stock, stock_minimo AS min_stock, activo AS active, emoji
+                    precio AS price, stock, stock_minimo AS min_stock, activo AS active, emoji, imagen_url AS image_url
              FROM productos WHERE activo = 1 ORDER BY nombre'
         );
 
@@ -440,6 +440,7 @@ class Pharmacy
         $id = filter_var($input['id'] ?? 0, FILTER_VALIDATE_INT);
         $active = isset($input['active']) ? (int) ((string) $input['active'] === '1' || $input['active'] === true) : 0;
         $emoji = $this->clean($input['emoji'] ?? '💊', 16) ?: '💊';
+        $imageUrl = $this->clean($input['image_url'] ?? '', 500);
 
         if ($cost !== null && $cost !== false && $margin !== null && $margin !== false) {
             $price = round((float) $cost * (1 + (float) $margin / 100), 2);
@@ -486,7 +487,7 @@ class Pharmacy
 
                 $update = $this->db->prepare(
                     'UPDATE productos SET sku = :sku, codigo_barras = :barcode, nombre = :name, categoria = :category,
-                         descripcion = :description, costo = :cost, margen_porcentaje = :margin, emoji = :emoji,
+                         descripcion = :description, costo = :cost, margen_porcentaje = :margin, emoji = :emoji, imagen_url = :image_url,
                          precio = :price, stock = :stock, stock_minimo = :min_stock, activo = :active
                      WHERE id = :id'
                 );
@@ -499,6 +500,7 @@ class Pharmacy
                     'cost' => $cost,
                     'margin' => $margin,
                     'emoji' => $emoji,
+                    'image_url' => $imageUrl !== '' ? $imageUrl : null,
                     'price' => $price,
                     'stock' => $stock,
                     'min_stock' => $minStock,
@@ -520,8 +522,8 @@ class Pharmacy
                 }
                 $insert = $this->db->prepare(
                     'INSERT INTO productos (sku, codigo_barras, nombre, categoria, descripcion, costo, margen_porcentaje,
-                         emoji, precio, stock, stock_minimo, activo)
-                     VALUES (:sku, :barcode, :name, :category, :description, :cost, :margin, :emoji, :price, :stock, :min_stock, :active)'
+                         emoji, imagen_url, precio, stock, stock_minimo, activo)
+                     VALUES (:sku, :barcode, :name, :category, :description, :cost, :margin, :emoji, :image_url, :price, :stock, :min_stock, :active)'
                 );
                 $insert->execute([
                     'sku' => $sku !== '' ? $sku : null,
@@ -532,6 +534,7 @@ class Pharmacy
                     'cost' => $cost,
                     'margin' => $margin,
                     'emoji' => $emoji,
+                    'image_url' => $imageUrl !== '' ? $imageUrl : null,
                     'price' => $price,
                     'stock' => $stock,
                     'min_stock' => $minStock,
@@ -981,6 +984,7 @@ class Pharmacy
         $row['stock'] = (int) $row['stock'];
         $row['min_stock'] = (int) $row['min_stock'];
         $row['emoji'] = $row['emoji'] ?: '💊';
+        $row['image_url'] = (string) ($row['image_url'] ?? '');
         $row['description'] = (string) ($row['description'] ?? '');
         if (array_key_exists('cost', $row)) $row['cost'] = $row['cost'] !== null ? (float) $row['cost'] : null;
         if (array_key_exists('margin', $row)) $row['margin'] = $row['margin'] !== null ? (float) $row['margin'] : null;
@@ -994,7 +998,7 @@ class Pharmacy
         $statement = $this->db->prepare(
             'SELECT id, sku, codigo_barras AS barcode, nombre AS name, categoria AS category,
                     descripcion AS description, costo AS cost, margen_porcentaje AS margin,
-                    precio AS price, stock, stock_minimo AS min_stock, activo AS active, emoji
+                    precio AS price, stock, stock_minimo AS min_stock, activo AS active, emoji, imagen_url AS image_url
              FROM productos WHERE id = :id LIMIT 1'
         );
         $statement->execute(['id' => $id]);

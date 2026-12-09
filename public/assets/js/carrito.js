@@ -96,6 +96,7 @@ function agregarProductoAlCarrito(producto) {
         existente.price = Number(producto.price || producto.precio || existente.price || 0);
         existente.oldPrice = Number(producto.oldPrice || existente.oldPrice || existente.price);
         existente.emoji = producto.emoji || producto.imagen || existente.emoji || "💊";
+        existente.image_url = producto.image_url || existente.image_url || '';
         existente.barcode = codigoBarras;
         existente.quantity = Number(existente.quantity || existente.cantidad || 0) + cantidad;
         delete existente.cantidad;
@@ -109,6 +110,7 @@ function agregarProductoAlCarrito(producto) {
             price: Number(producto.price || producto.precio || 0),
             oldPrice: Number(producto.oldPrice || producto.precio || producto.price || 0),
             emoji: producto.emoji || producto.imagen || "💊",
+            image_url: producto.image_url || '',
             barcode: codigoBarras,
             quantity: cantidad
         });

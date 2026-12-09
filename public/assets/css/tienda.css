@@ -3618,3 +3618,9 @@ body {
         flex: 1 1 auto;
     }
 }
+.offer-product-image img,
+.popular-product-image img,
+.basket-product-image img,
+.product-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.offer-cart:disabled,
+.popular-add:disabled { opacity: .45; cursor: not-allowed; }

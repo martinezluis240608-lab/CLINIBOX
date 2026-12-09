@@ -21,7 +21,7 @@ async function loadProductCatalog() {
         const response = await fetch(window.cliniboxUrl('/api/farmacia') + '?resource=products', { credentials: 'same-origin', cache: 'no-store' });
         if (!response.ok) throw new Error('No se pudo cargar el catálogo.');
         const data = await response.json();
-        products = (data.products || []).filter(product => Number(product.stock) > 0).map(product => ({
+        products = (data.products || []).map(product => ({
             ...product, oldPrice: Number(product.price), discount: 0, badge: '', popular: true
         }));
         const availableBarcodes = new Set(products.map(product => String(product.barcode || '')).filter(Boolean));
@@ -190,6 +190,7 @@ function addToCart(product) {
         price: product.price,
         oldPrice: product.oldPrice || product.price,
         emoji: product.emoji,
+        image_url: product.image_url || '',
         barcode: product.barcode,
         quantity: 1
     });
@@ -308,8 +309,7 @@ function renderOffers() {
 
 
                 <div class="offer-product-image">
-
-                    ${escapeStoreHTML(product.emoji)}
+                    ${product.image_url ? `<img src="${escapeStoreHTML(product.image_url)}" alt="${escapeStoreHTML(product.name)}" loading="lazy">` : escapeStoreHTML(product.emoji)}
 
                 </div>
 
@@ -360,7 +360,7 @@ function renderOffers() {
                     </div>
 
 
-                    <button
+                    <button ${Number(product.stock) > 0 ? '' : 'disabled title="Agotado"'}
                         class="offer-cart"
                         type="button"
                         aria-label="Agregar al carrito"
@@ -416,7 +416,7 @@ function renderOffers() {
                 "click",
                 () => {
 
-                    addToCart(product);
+                    if (Number(product.stock) > 0) addToCart(product);
 
                 }
             );
@@ -460,6 +460,7 @@ function getProductDetailUrl(product) {
         precio: String(product.price),
         oldPrice: String(product.oldPrice || product.price),
         imagen: product.emoji || "💊",
+        imagenUrl: product.image_url || '',
         codigoBarras: product.barcode,
         descripcion: getProductDescription(product)
     });
@@ -637,7 +638,7 @@ function renderProducts() {
 
                         </button>
 
-                        ${escapeStoreHTML(product.emoji)}
+                        ${product.image_url ? `<img src="${escapeStoreHTML(product.image_url)}" alt="${escapeStoreHTML(product.name)}" loading="lazy">` : escapeStoreHTML(product.emoji)}
 
                     </div>
 
@@ -683,11 +684,12 @@ function renderProducts() {
                             ${product.oldPrice > product.price
                                 ? `<del class="popular-product-old-price">${formatPrice(product.oldPrice)}</del>`
                                 : ""}
+                            ${Number(product.stock) > 0 ? `<small>Disponible: ${Number(product.stock)}</small>` : '<small class="store-out-of-stock">Agotado</small>'}
 
                         </div>
 
 
-                        <button
+                        <button ${Number(product.stock) > 0 ? '' : 'disabled title="Agotado"'}
                             class="popular-add"
                             type="button"
                             aria-label="Agregar al carrito"
@@ -708,7 +710,7 @@ function renderProducts() {
                     "click",
                     () => {
 
-                        addToCart(product);
+                        if (Number(product.stock) > 0) addToCart(product);
 
                     }
                 );
@@ -830,8 +832,7 @@ function renderCart() {
             row.innerHTML = `
 
                 <div class="basket-product-image">
-
-                    ${escapeStoreHTML(item.emoji || "💊")}
+                    ${item.image_url ? `<img src="${escapeStoreHTML(item.image_url)}" alt="${escapeStoreHTML(item.name)}" loading="lazy">` : escapeStoreHTML(item.emoji || "💊")}
 
                 </div>
 

@@ -48,7 +48,7 @@ class Product extends Model
     {
         $statement = $this->db->prepare(
             'SELECT id, sku, codigo_barras, nombre, categoria, descripcion, costo, margen_porcentaje,
-                    precio, stock, stock_minimo, activo
+                    precio, stock, stock_minimo, activo, imagen_url
              FROM productos
              WHERE (:search = "" OR nombre LIKE :name_pattern OR sku LIKE :sku_pattern OR categoria LIKE :category_pattern)
              ORDER BY nombre'
@@ -104,14 +104,14 @@ class Product extends Model
             $statement = $this->db->prepare(
                 'UPDATE productos SET sku = :sku, codigo_barras = :barcode, nombre = :nombre,
                     categoria = :categoria, descripcion = :descripcion, costo = :cost,
-                    margen_porcentaje = :margin, precio = :precio, stock = :stock,
+                    margen_porcentaje = :margin, precio = :precio, stock = :stock, imagen_url = :imagen_url,
                     stock_minimo = :stock_minimo, activo = :activo WHERE id = :id'
             );
             $statement->execute([
                 'id' => $product['id'], 'sku' => $product['sku'], 'barcode' => $product['codigo_barras'],
                 'nombre' => $product['nombre'], 'categoria' => $product['categoria'],
                 'descripcion' => $product['descripcion'], 'cost' => $product['costo'],
-                'margin' => $product['margen_porcentaje'], 'precio' => $product['precio'],
+                'margin' => $product['margen_porcentaje'], 'precio' => $product['precio'], 'imagen_url' => $product['imagen_url'] ?? null,
                 'stock' => $stock, 'stock_minimo' => $product['stock_minimo'], 'activo' => $product['activo'],
             ]);
             $delta = $stock - (int) $currentStock;
@@ -132,8 +132,8 @@ class Product extends Model
         try {
             $statement = $this->db->prepare(
                 'INSERT INTO productos (sku, codigo_barras, nombre, categoria, descripcion, costo, margen_porcentaje,
-                    precio, stock, stock_minimo, activo)
-                 VALUES (:sku, :barcode, :nombre, :categoria, :descripcion, :cost, :margin, :precio, :stock, :stock_minimo, :activo)'
+                    precio, stock, stock_minimo, activo, imagen_url)
+                 VALUES (:sku, :barcode, :nombre, :categoria, :descripcion, :cost, :margin, :precio, :stock, :stock_minimo, :activo, :imagen_url)'
             );
             $statement->execute([
                 'sku' => $product['sku'], 'barcode' => $product['codigo_barras'],
@@ -141,7 +141,7 @@ class Product extends Model
                 'categoria' => $product['categoria'],
                 'descripcion' => $product['descripcion'],
                 'cost' => $product['costo'], 'margin' => $product['margen_porcentaje'],
-                'precio' => $product['precio'],
+                'precio' => $product['precio'], 'imagen_url' => $product['imagen_url'] ?? null,
                 'stock' => $initialStock,
                 'stock_minimo' => $product['stock_minimo'],
                 'activo' => $product['activo'],

@@ -7,7 +7,7 @@ Aplicación clínica en PHP con arquitectura MVC, preparada para ejecutarse con 
 1. Copia el proyecto en `C:\xampp\htdocs\CLINIBOX` e inicia Apache y MySQL en XAMPP.
 2. Abre phpMyAdmin en `http://localhost/phpmyadmin` y usa **Importar** para cargar `database/schema.sql`. El archivo crea la base `clinibox`, sus tablas, llaves foráneas e índices. No agrega usuarios, pacientes ni productos ficticios, y no borra tablas ni datos existentes.
 3. Si existe una base anterior llamada `clinibox_db`, importa también `database/migrations/20261126_import_legacy_clinibox_db.sql` para conservar sus cuentas, perfiles y citas.
-4. En bases que ya existían, importa las migraciones en orden: `20261126_add_patient_emergency_relationship.sql`, `20261126_add_recipe_diagnosis.sql`, `20261130_enforce_single_active_admin.sql`, `20261203_add_store_operations.sql`, `20261204_add_request_limits.sql` y `20261204_add_audit_and_mfa.sql`.
+4. En bases que ya existían, importa las migraciones en orden: `20261126_add_patient_emergency_relationship.sql`, `20261126_add_recipe_diagnosis.sql`, `20261130_enforce_single_active_admin.sql`, `20261203_add_store_operations.sql`, `20261204_add_request_limits.sql`, `20261204_add_audit_and_mfa.sql`, `20261204_add_store_admin_role.sql`, `20261204_add_product_cost_margin.sql`, `20261204_add_store_questions.sql`, `20261204_add_store_customer_mailbox.sql`, `20261204_add_sales_discount.sql`, `20261204_separate_physical_store_sales.sql` y `20261204_add_physical_store_invoices.sql`. No las vuelvas a importar si ya están aplicadas.
 5. Si tu MySQL usa credenciales distintas a las de XAMPP (`root` sin contraseña), configura los valores `CLINIBOX_DB_HOST`, `CLINIBOX_DB_PORT`, `CLINIBOX_DB_NAME`, `CLINIBOX_DB_USER` y `CLINIBOX_DB_PASSWORD` en el entorno de PHP/Apache. También puedes ajustar los valores predeterminados en `app/config/app.php`.
 6. Abre `http://localhost/CLINIBOX/public/`. Apache debe tener habilitado `mod_rewrite` para rutas como `/login` y `/dashboard`; `public/.htaccess` contiene las reglas.
 7. En una instalación nueva, crea la primera cuenta administradora desde `/admin/configurar`. Después, inicia sesión y da de alta las cuentas de pacientes desde **Pacientes** en el panel. No hay registro público ni creación de administradores adicionales.
@@ -47,12 +47,30 @@ Las relaciones usan claves foráneas con reglas de borrado explícitas. Los regi
 
 - El inicio de sesión, las cuentas, el perfil clínico, citas, consultas, expedientes, recetas y mensajes se consultan y guardan en MySQL.
 - El punto de venta, catálogo e inventario de farmacia, ventas, pedidos y seguimiento en línea también usan MySQL. Los pedidos públicos guardan un hash del token de seguimiento.
-- La tienda pública solo muestra productos activos con existencias. El catálogo inicia vacío y se llena desde Inventario; no se vuelven a cargar productos de ejemplo.
+- La tienda pública muestra los productos activos del catálogo compartido; si tienen stock cero aparecen como agotados y no se pueden comprar. El punto de venta solo permite cobrar existencias disponibles.
+- El catálogo inicial agrega 14 productos de referencia en `database/migrations/20261209_seed_store_catalog.sql`; las imágenes enlazan fichas públicas de Farmacias Guadalajara y los precios son referencias online que pueden variar por ubicación o promoción. El stock queda en cero hasta confirmar cantidades reales en Inventario. Aplica antes `20261209_add_product_images.sql`.
 - El carrito y la lista de favoritos siguen siendo selecciones temporales del navegador. Los formularios de cuenta y atención clínica guardan sus datos en la base de datos.
 
 ## Cuentas
 
 El acceso valida las credenciales contra `usuarios`; no existen cuentas de demostración. El administrador crea cuentas de pacientes y su perfil en `pacientes` dentro de una transacción. La base de datos impide que haya dos administradores activos y las contraseñas se guardan con `password_hash` de PHP. Los médicos existentes conservan sus accesos y funciones clínicas.
+
+### Preparar los dos accesos de equipo en una instalación local
+
+Cada computadora con XAMPP tiene su propia base de datos `clinibox`. GitHub sube el código, pero no sincroniza los usuarios ni la información de MySQL. En una base nueva, después de importar `database/schema.sql`, abre PowerShell en `C:\xampp\htdocs\CLINIBOX` y configura temporalmente los cuatro valores siguientes con los correos y claves del equipo (no los guardes en un archivo del repositorio):
+
+```powershell
+$env:CLINIBOX_TEAM_ADMIN_EMAIL = '<correo del administrador general>'
+$env:CLINIBOX_TEAM_ADMIN_PASSWORD = '<clave del administrador general>'
+$env:CLINIBOX_TEAM_POS_EMAIL = '<correo del punto de venta>'
+$env:CLINIBOX_TEAM_POS_PASSWORD = '<clave del punto de venta>'
+& 'C:\xampp\php\php.exe' bin/provision-team-accounts.php
+Remove-Item Env:CLINIBOX_TEAM_ADMIN_EMAIL, Env:CLINIBOX_TEAM_ADMIN_PASSWORD, Env:CLINIBOX_TEAM_POS_EMAIL, Env:CLINIBOX_TEAM_POS_PASSWORD
+```
+
+El comando solo funciona desde consola y en desarrollo. Crea al administrador general y la cuenta de farmacia para el punto de venta con contraseñas protegidas; si encuentra una cuenta con datos distintos, se detiene sin sobrescribirla. En una instalación compartida de producción, crea las cuentas desde el panel/configuración protegida y activa MFA para administración.
+
+Este procedimiento permite entrar a cada copia local, pero **no comparte pacientes, productos, pedidos ni ventas entre computadoras**. Para que todo el equipo vea y modifique los mismos datos, instala CliniBox una sola vez en un servidor accesible para el equipo y configura allí una única base MySQL. El repositorio no contiene credenciales ni destino de hosting para publicar esa instancia.
 
 ## Estructura
 

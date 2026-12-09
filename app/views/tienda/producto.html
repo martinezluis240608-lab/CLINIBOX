@@ -140,7 +140,7 @@
 					questionPanel.hidden = false;
 					questionForm.elements.product_id.value = String(product.id);
 					loadQuestions(product.id);
-					container.innerHTML = '<div class="product-image"><span>' + escapeHtml(product.emoji || '💊') + '</span></div>' +
+					container.innerHTML = '<div class="product-image">' + (product.image_url ? '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '">' : '<span>' + escapeHtml(product.emoji || '💊') + '</span>') + '</div>' +
 						'<div class="product-information"><small>' + escapeHtml(product.category || '') + '</small>' +
 						'<h1>' + escapeHtml(product.name) + '</h1>' +
 						'<div class="product-price">' + price.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) + '</div>' +
@@ -156,7 +156,7 @@
 						window.cliniboxCart.add({
 							id: Number(product.id), name: product.name, category: product.category,
 							price: price, oldPrice: price, emoji: product.emoji || '💊',
-							barcode: product.barcode, quantity: quantity
+							barcode: product.barcode, image_url: product.image_url || '', quantity: quantity
 						});
 						alert('Producto agregado al carrito.');
 					});

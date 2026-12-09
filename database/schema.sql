@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS `productos` (
   `descripcion` TEXT NULL,
   `costo` DECIMAL(10,2) NULL,
   `margen_porcentaje` DECIMAL(7,2) NULL,
+  `imagen_url` VARCHAR(500) NULL,
   `emoji` VARCHAR(16) NOT NULL DEFAULT '💊',
   `precio` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `stock` INT UNSIGNED NOT NULL DEFAULT 0,

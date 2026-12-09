@@ -173,7 +173,7 @@
             const editing = data.editing;
             if (editing) {
                 const form = document.querySelector('#product-form form');
-                for (const field of ['id', 'nombre', 'sku', 'codigo_barras', 'categoria', 'costo', 'margen_porcentaje', 'precio', 'stock', 'stock_minimo', 'descripcion']) {
+                for (const field of ['id', 'nombre', 'sku', 'codigo_barras', 'categoria', 'costo', 'margen_porcentaje', 'precio', 'stock', 'stock_minimo', 'descripcion', 'imagen_url']) {
                     form.elements.namedItem(field).value = editing[field] ?? '';
                 }
                 form.elements.namedItem('activo').checked = Number(editing.activo) === 1;

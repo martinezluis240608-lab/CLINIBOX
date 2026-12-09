@@ -24,6 +24,7 @@
                     <label class="admin-field"><span>Existencias</span><input type="number" name="stock" min="0" step="1" value="0" required><small data-stock-help>Este stock será el mismo en caja y tienda en línea.</small></label>
                     <label class="admin-field"><span>Stock mínimo</span><input type="number" name="stock_minimo" min="0" step="1" value="5" required><small>Recibirás una alerta al llegar a este nivel.</small></label>
                     <label class="admin-field admin-field-wide"><span>Descripción <small>(opcional)</small></span><textarea name="descripcion" rows="3" placeholder="Describe brevemente el producto"></textarea></label>
+                    <label class="admin-field admin-field-wide"><span>Ruta o URL de imagen <small>(opcional)</small></span><input name="imagen_url" maxlength="500" placeholder="/CLINIBOX/public/assets/images/products/producto.jpg"><small>El catálogo de tienda y caja comparte esta imagen.</small></label>
                     <label class="admin-toggle-row"><input type="checkbox" name="activo" value="1" checked><span class="admin-toggle" aria-hidden="true"></span><span><strong>Producto disponible</strong><small>Visible y habilitado para la tienda.</small></span></label>
                     <div class="admin-form-actions"><button class="admin-button" type="submit">Guardar producto <span aria-hidden="true">→</span></button></div>
                 </form>
