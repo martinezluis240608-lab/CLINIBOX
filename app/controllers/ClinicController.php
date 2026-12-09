@@ -241,6 +241,7 @@ class ClinicController extends Controller
             case 'appointment':
                 $this->requireRoleName($role, ['medico', 'paciente']);
                 $dateTime = $this->dateTime($data['date'] ?? '', $data['time'] ?? '');
+                $this->assertAppointmentTime($dateTime);
                 $reason = $this->requiredText($data['reason'] ?? '', 'Indica el motivo de la cita.', 255);
                 $doctorId = $role === 'medico' ? $this->doctorId($db, $userId) : (int) ($data['doctor_id'] ?? 0);
                 $patientId = $role === 'paciente' ? $this->patientId($db, $userId) : (int) ($data['patient_id'] ?? 0);
@@ -260,6 +261,7 @@ class ClinicController extends Controller
                 $patientId = (int) ($data['patient_id'] ?? 0);
                 $this->assertEntity($db, 'pacientes', $patientId);
                 $dateTime = $this->dateTime($data['date'] ?? '', $data['time'] ?? '');
+                $this->assertAppointmentTime($dateTime);
                 $reason = $this->requiredText($data['reason'] ?? '', 'Indica el motivo de la consulta.', 255);
                 $type = stripos((string) ($data['type'] ?? ''), 'virtual') !== false ? 'virtual' : 'presencial';
                 $statusMap = ['Programada' => 'solicitada', 'Confirmada' => 'confirmada', 'En atención' => 'en_curso', 'Completada' => 'finalizada', 'Cancelada' => 'cancelada'];
@@ -286,6 +288,7 @@ class ClinicController extends Controller
                 $patientId = (int) ($data['patient_id'] ?? 0);
                 $this->assertEntity($db, 'pacientes', $patientId);
                 $dateTime = $this->dateTime($data['date'] ?? '', $data['time'] ?? '');
+                $this->assertAppointmentTime($dateTime);
                 $reason = $this->requiredText($data['reason'] ?? '', 'Indica el motivo de la consulta.', 255);
                 $type = stripos((string) ($data['type'] ?? ''), 'virtual') !== false ? 'virtual' : 'presencial';
                 $conflict = $db->prepare("SELECT COUNT(*) FROM consultas WHERE medico_id=:doctor AND fecha_hora=:date AND id<>:id AND estado NOT IN ('cancelada','no_asistio')");
@@ -426,6 +429,20 @@ class ClinicController extends Controller
         $statement = $db->prepare("SELECT COUNT(*) FROM consultas WHERE medico_id=:doctor AND fecha_hora=:date AND estado NOT IN ('cancelada','no_asistio')");
         $statement->execute(['doctor' => $doctorId, 'date' => $dateTime]);
         if ((int) $statement->fetchColumn()) throw new \InvalidArgumentException('Ese horario ya está ocupado. Elige otra hora.');
+    }
+
+    private function assertAppointmentTime(string $dateTime): void
+    {
+        $time = substr($dateTime, 11, 5);
+        [$hour, $minute] = array_map('intval', explode(':', $time));
+        $minutesAfterMidnight = ($hour * 60) + $minute;
+        $withinOfficeHours = $minutesAfterMidnight >= 7 * 60 && $minutesAfterMidnight < 18 * 60;
+        $isHalfHourSlot = $minute % 30 === 0;
+        $isLunchBreak = $minutesAfterMidnight >= 15 * 60 && $minutesAfterMidnight < 16 * 60;
+
+        if (!$withinOfficeHours || !$isHalfHourSlot || $isLunchBreak) {
+            throw new \InvalidArgumentException('El horario de atención es de 7:00 a. m. a 6:00 p. m., con comida de 3:00 a 4:00 p. m. Elige una cita cada 30 minutos.');
+        }
     }
 
     private function assertOwnedConsultation(PDO $db, int $id, int $doctorId): void
