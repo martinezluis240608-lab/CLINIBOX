@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>CliniBox | Producto</title>
 	<link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda.css?v=20261112.1">
+	<link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda-fisica.css?v=20261204.1">
 	<style>
 		.product-page { min-height: calc(100vh - 100px); padding: 38px 24px 70px; }
 		.product-container { width: min(1200px, 100%); margin: 0 auto; }
@@ -34,8 +35,8 @@
 		@media (max-width: 800px) { .product-detail { grid-template-columns: 1fr; gap: 24px; padding: 20px; } .product-image { min-height: 280px; } }
 		@media (max-width: 480px) { .product-page { padding: 24px 15px 45px; } .product-detail { gap: 18px; padding: 15px; } .product-image { min-height: 220px; } .product-image span { font-size: 76px; } .product-information h1 { font-size: 25px; } .product-price { font-size: 24px; } }
 	</style>
-    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
-    <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=7">
+    <script src="/CLINIBOX/public/assets/js/page-size.js?v=3" defer></script>
 </head>
 <body>
 	<div class="shop-background"></div>
@@ -54,10 +55,23 @@
 		</div>
 	</header>
 
-	<main class="product-page">
+		<main class="product-page">
 		<div class="product-container">
 			<a href="/CLINIBOX/public/tienda" class="product-back"><i data-lucide="arrow-left"></i> Volver a la tienda</a>
 			<div id="productDetail" class="product-detail"></div>
+			<section class="product-questions" id="productQuestions" hidden>
+				<h2>Dudas y comentarios</h2>
+				<p>Envía una pregunta sobre este producto. El equipo de tienda responderá aquí.</p>
+				<form class="product-question-form" id="productQuestionForm">
+					<input type="hidden" name="product_id">
+					<label>Tu nombre<input name="name" maxlength="120" required autocomplete="name"></label>
+					<label>Correo para dar seguimiento<input name="email" type="email" maxlength="160" required autocomplete="email"></label>
+					<label style="grid-column:1/-1">Tu duda<textarea name="question" maxlength="2000" required placeholder="Escribe tu pregunta sobre el producto"></textarea></label>
+					<button class="product-add" type="submit">Enviar pregunta</button>
+				</form>
+				<div class="product-question-feedback" id="productQuestionFeedback" role="status" aria-live="polite"></div>
+				<div class="product-question-list" id="productQuestionList"></div>
+			</section>
 		</div>
 	</main>
 
@@ -77,6 +91,34 @@
 			function notFound(message) {
 				container.innerHTML = '<div class="product-not-found"><h2>' + escapeHtml(message) + '</h2><a href="/CLINIBOX/public/tienda">Volver a la tienda</a></div>';
 			}
+			const questionForm = document.getElementById('productQuestionForm');
+			const questionPanel = document.getElementById('productQuestions');
+			const questionList = document.getElementById('productQuestionList');
+			const questionFeedback = document.getElementById('productQuestionFeedback');
+			function escapeQuestion(value) {
+				return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+					return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character];
+				});
+			}
+			function loadQuestions(id) {
+				fetch('/CLINIBOX/public/api/farmacia?resource=questions&product_id=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
+					.then(function (response) { return response.ok ? response.json() : { questions: [] }; })
+					.then(function (data) {
+						questionList.innerHTML = (data.questions || []).map(function (entry) {
+							return '<article class="product-question-item"><strong>' + escapeQuestion(entry.name) + ' preguntó:</strong><p>' + escapeQuestion(entry.question) + '</p><strong style="margin-top:10px">Respuesta de la tienda:</strong><p>' + escapeQuestion(entry.answer) + '</p></article>';
+						}).join('');
+					});
+			}
+			questionForm.addEventListener('submit', function (event) {
+				event.preventDefault();
+				const payload = Object.fromEntries(new FormData(questionForm).entries());
+				payload.action = 'customer_question';
+				questionFeedback.textContent = 'Enviando…';
+				fetch('/CLINIBOX/public/api/farmacia', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(payload) })
+					.then(function (response) { return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || 'No se pudo enviar la pregunta.'); return data; }); })
+					.then(function (data) { questionForm.reset(); questionForm.elements.product_id.value = payload.product_id; questionFeedback.textContent = data.message || 'Tu pregunta fue enviada.'; })
+					.catch(function (error) { questionFeedback.textContent = error.message; });
+			});
 			if (!Number.isInteger(productId) || productId < 1) {
 				notFound('Producto no encontrado');
 				return;
@@ -95,6 +137,9 @@
 					const stock = Number(product.stock || 0);
 					const available = stock > 0;
 					const price = Number(product.price || 0);
+					questionPanel.hidden = false;
+					questionForm.elements.product_id.value = String(product.id);
+					loadQuestions(product.id);
 					container.innerHTML = '<div class="product-image"><span>' + escapeHtml(product.emoji || '💊') + '</span></div>' +
 						'<div class="product-information"><small>' + escapeHtml(product.category || '') + '</small>' +
 						'<h1>' + escapeHtml(product.name) + '</h1>' +

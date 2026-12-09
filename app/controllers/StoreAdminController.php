@@ -13,11 +13,11 @@ class StoreAdminController extends AdminController
 {
     public function sales(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $store = new Pharmacy();
         $this->page('ventas', 'Ventas', [], [
             'products' => $this->productOptions($store->products(), true),
-            'rows' => $this->saleRows($store->sales()),
+            'rows' => $this->saleRows($store->sales(80, null, 'admin_tienda')),
         ]);
     }
 
@@ -39,7 +39,7 @@ class StoreAdminController extends AdminController
                 }
                 $items[] = ['barcode' => $code, 'quantity' => $quantity];
             }
-            $result = (new Pharmacy())->createSale(['items' => $items, 'payment_method' => $payment], $user);
+            $result = (new Pharmacy())->createSale(['items' => $items, 'payment_method' => $payment], $user, 'admin_tienda');
             if ($result['status'] !== 201) {
                 throw new DomainException($result['data']['error']);
             }
@@ -49,9 +49,25 @@ class StoreAdminController extends AdminController
 
     public function clients(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $rows = (new StoreOperations())->clients();
         $this->page('clientes', 'Clientes', [], ['rows' => $this->rows($rows, 3)]);
+    }
+
+    public function messages(): void
+    {
+        $this->requireRole(['admin_tienda']);
+        $rows = array_map(function (array $message): array {
+            $kind = [
+                'queja' => 'Queja', 'duda' => 'Duda', 'sugerencia' => 'Sugerencia',
+                'producto' => 'Pregunta de producto',
+            ][$message['category']] ?? 'Mensaje';
+            return [
+                $kind, $this->localDate($message['created_at']), $message['name'] . ' · ' . $message['email'],
+                $message['subject'] ?: ($message['product_name'] ?? 'Consulta'), $message['question'],
+            ];
+        }, (new Pharmacy())->questions(null, true));
+        $this->page('buzon', 'Buzón', [], ['rows' => $this->rows($rows, 5)]);
     }
 
     public function saveClient(): void
@@ -72,7 +88,7 @@ class StoreAdminController extends AdminController
 
     public function purchasing(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $store = new StoreOperations();
         $purchases = array_map(fn(array $row): array => [
             $row['folio'], $this->localDate($row['fecha_compra']), $row['producto_nombre'],
@@ -117,7 +133,7 @@ class StoreAdminController extends AdminController
 
     public function reports(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $today = $this->today();
         $error = '';
         try {
@@ -148,16 +164,16 @@ class StoreAdminController extends AdminController
 
     public function invoices(): void
     {
-        $this->requireRole(['admin']);
-        $this->page('facturacion', 'Facturación', [], ['rows' => $this->saleRows((new Pharmacy())->sales())]);
+        $this->requireRole(['admin_tienda']);
+        $this->page('facturacion', 'Facturación', [], ['rows' => $this->saleRows((new Pharmacy())->sales(80, null, 'admin_tienda'))]);
     }
 
     public function receipt(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $folio = $_GET['folio'] ?? null;
         $sale = is_string($folio) && preg_match('/^[A-Za-z0-9-]{1,40}$/D', $folio)
-            ? ((new Pharmacy())->sales(1, $folio)[0] ?? null) : null;
+            ? ((new Pharmacy())->sales(1, $folio, 'admin_tienda')[0] ?? null) : null;
         if (!$sale) {
             http_response_code(404);
             $this->view('errors/404');
@@ -174,7 +190,7 @@ class StoreAdminController extends AdminController
 
     public function restock(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->page('empleados-ia', 'Empleados IA', [], [
             'rows' => $this->rows((new StoreOperations())->restock(), 6),
         ]);
@@ -182,7 +198,7 @@ class StoreAdminController extends AdminController
 
     private function write(string $page, callable $operation): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->verifyCsrfToken();
         try {
             \set_flash('success', $operation((int) \auth_user()['id']));

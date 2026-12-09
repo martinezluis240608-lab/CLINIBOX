@@ -30,7 +30,7 @@
          ICONOS
     ====================================================== -->
 
-    <script src="https://unpkg.com/lucide@1.87.0"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
 
 
     <!-- =====================================================
@@ -46,10 +46,10 @@
     ====================================================== -->
 
     <link rel="stylesheet"
-          href="/CLINIBOX/public/assets/css/tienda.css?v=20261112.1">
+          href="/CLINIBOX/public/assets/css/tienda.css?v=20261204.2">
 
-    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
-    <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=7">
+    <script src="/CLINIBOX/public/assets/js/page-size.js?v=3" defer></script>
 </head>
 
 
@@ -415,29 +415,27 @@
 
         <!-- ENVÍO -->
 
-        <div class="shipping-box">
+        <button class="shipping-box store-mailbox-trigger" type="button" data-open-mailbox aria-haspopup="dialog" aria-controls="storeMailbox">
 
             <div class="shipping-box-icon">
 
-                <i data-lucide="truck"></i>
+                <i data-lucide="mail"></i>
 
             </div>
 
 
             <div>
 
-                <strong>Envío seguro</strong>
+                <strong>Buzón de atención</strong>
+                <span>Quejas, dudas y sugerencias</span>
 
 
             </div>
 
 
-            <i
-                data-lucide="arrow-right"
-                class="shipping-arrow"
-            ></i>
+            <i data-lucide="arrow-right" class="shipping-arrow" aria-hidden="true"></i>
 
-        </div>
+        </button>
 
 
     </aside>
@@ -729,9 +727,26 @@
      JAVASCRIPT
 ===================================================== -->
 
+<dialog class="store-mailbox-dialog" id="storeMailbox" aria-labelledby="storeMailboxTitle">
+    <form class="store-mailbox-form" data-mailbox-form>
+        <button class="store-mailbox-close" type="button" data-close-mailbox aria-label="Cerrar">×</button>
+        <span class="store-mailbox-kicker">ATENCIÓN A CLIENTES</span>
+        <h2 id="storeMailboxTitle">Escríbenos</h2>
+        <p>Tu mensaje llegará al administrador de la tienda y al punto de venta.</p>
+        <label>Tipo de mensaje<select name="category" required><option value="">Selecciona una opción</option><option value="queja">Queja</option><option value="duda">Duda</option><option value="sugerencia">Sugerencia</option></select></label>
+        <label>Nombre<input name="name" maxlength="120" autocomplete="name" required></label>
+        <label>Correo electrónico<input name="email" type="email" maxlength="160" autocomplete="email" required></label>
+        <label>Asunto<input name="subject" maxlength="160" required></label>
+        <label>Mensaje<textarea name="message" maxlength="2000" rows="5" required></textarea></label>
+        <div class="store-mailbox-feedback" data-mailbox-feedback role="status" aria-live="polite"></div>
+        <button class="store-mailbox-submit" type="submit">Enviar mensaje</button>
+    </form>
+</dialog>
+
 <script src="/CLINIBOX/public/assets/js/carrito.js?v=security-20261204-1"></script>
 <script src="/CLINIBOX/public/assets/js/favoritos.js?v=security-20261204-1"></script>
 <script src="/CLINIBOX/public/assets/js/tienda.js?v=security-20261204-1"></script>
+<script src="/CLINIBOX/public/assets/js/buzon-tienda.js?v=20261204.1"></script>
 
 
 <script>

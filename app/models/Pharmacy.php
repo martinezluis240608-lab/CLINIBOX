@@ -28,6 +28,18 @@ class Pharmacy
         return array_map([$this, 'normaliseProduct'], $statement->fetchAll());
     }
 
+    public function managementProducts(): array
+    {
+        $statement = $this->db->query(
+            'SELECT id, sku, codigo_barras AS barcode, nombre AS name, categoria AS category,
+                    descripcion AS description, costo AS cost, margen_porcentaje AS margin,
+                    precio AS price, stock, stock_minimo AS min_stock, activo AS active, emoji
+             FROM productos WHERE activo = 1 ORDER BY nombre'
+        );
+
+        return array_map([$this, 'normaliseProduct'], $statement->fetchAll());
+    }
+
     public function orders(): array
     {
         $statement = $this->db->query(
@@ -76,14 +88,15 @@ class Pharmacy
         }, $orders);
     }
 
-    public function sales(int $limit = 80, ?string $folio = null): array
+    public function sales(int $limit = 80, ?string $folio = null, string $channel = 'fisica'): array
     {
         $statement = $this->db->prepare(
-            'SELECT v.id, v.folio, v.metodo_pago, v.subtotal, v.total, v.created_at, u.nombre AS cashier
+            'SELECT v.id, v.folio, v.metodo_pago, v.subtotal, v.descuento, v.total, v.created_at, u.nombre AS cashier
              FROM ventas v INNER JOIN usuarios u ON u.id = v.usuario_id
-             WHERE (:all_sales = 1 OR v.folio = :folio)
+             WHERE v.canal = :channel AND (:all_sales = 1 OR v.folio = :folio)
              ORDER BY v.id DESC LIMIT :limit'
         );
+        $statement->bindValue(':channel', $channel);
         $statement->bindValue(':all_sales', $folio === null ? 1 : 0, PDO::PARAM_INT);
         $statement->bindValue(':folio', $folio ?? '');
         $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
@@ -111,11 +124,279 @@ class Pharmacy
                 'created_at' => $this->isoDate($sale['created_at']),
                 'items' => $itemsBySale[$sale['id']] ?? [],
                 'subtotal' => (float) $sale['subtotal'],
+                'discount' => (float) $sale['descuento'],
                 'total' => (float) $sale['total'],
                 'payment_method' => $sale['metodo_pago'],
                 'cashier' => $sale['cashier'],
             ];
         }, $sales);
+    }
+
+    public function questions(?int $productId = null, bool $staff = false): array
+    {
+        $sql = 'SELECT q.id, q.producto_id, q.categoria, q.asunto, q.nombre, q.correo, q.pregunta, q.respuesta,
+                       q.estado, q.created_at, q.responded_at, p.nombre AS producto_nombre
+                FROM preguntas_tienda q LEFT JOIN productos p ON p.id = q.producto_id';
+        $parameters = [];
+        $conditions = [];
+        if (!$staff) {
+            $conditions[] = "q.categoria = 'producto'";
+            $conditions[] = "q.estado = 'respondida'";
+        }
+        if ($productId !== null) {
+            $conditions[] = 'q.producto_id = :product_id';
+            $parameters['product_id'] = $productId;
+        }
+        if ($conditions) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $sql .= ' ORDER BY q.created_at DESC LIMIT ' . ($staff ? '300' : '30');
+        $statement = $this->db->prepare($sql);
+        $statement->execute($parameters);
+
+        return array_map(fn(array $row): array => [
+            'id' => (int) $row['id'],
+            'product_id' => $row['producto_id'] !== null ? (int) $row['producto_id'] : null,
+            'product_name' => (string) ($row['producto_nombre'] ?? 'Producto retirado'),
+            'category' => (string) ($row['categoria'] ?? 'producto'),
+            'subject' => (string) ($row['asunto'] ?? ''),
+            'name' => (string) $row['nombre'],
+            'email' => $staff ? (string) $row['correo'] : '',
+            'question' => (string) $row['pregunta'],
+            'answer' => (string) ($row['respuesta'] ?? ''),
+            'status' => (string) $row['estado'],
+            'created_at' => $this->isoDate($row['created_at']),
+            'responded_at' => $row['responded_at'] ? $this->isoDate($row['responded_at']) : null,
+        ], $statement->fetchAll());
+    }
+
+    public function createQuestion(array $input): array
+    {
+        $name = $this->clean($input['name'] ?? '', 120);
+        $email = strtolower($this->clean($input['email'] ?? '', 160));
+        $question = $this->clean($input['question'] ?? '', 2000);
+        $productId = filter_var($input['product_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $question === '' || $productId === false || $productId < 1) {
+            return ['status' => 422, 'data' => ['error' => 'Escribe tu nombre, un correo válido y tu duda.']];
+        }
+        $product = $this->db->prepare('SELECT id FROM productos WHERE id = :id AND activo = 1 LIMIT 1');
+        $product->execute(['id' => $productId]);
+        if (!$product->fetchColumn()) {
+            return ['status' => 404, 'data' => ['error' => 'No encontramos ese producto en la tienda.']];
+        }
+        $insert = $this->db->prepare(
+            "INSERT INTO preguntas_tienda (producto_id, categoria, asunto, nombre, correo, pregunta, estado)
+             VALUES (:product_id, 'producto', NULL, :name, :email, :question, 'nueva')"
+        );
+        $insert->execute(['product_id' => $productId, 'name' => $name, 'email' => $email, 'question' => $question]);
+
+        return ['status' => 201, 'data' => ['message' => 'Tu duda se envió a la tienda.']];
+    }
+
+    public function createMailboxMessage(array $input): array
+    {
+        $name = $this->clean($input['name'] ?? '', 120);
+        $email = strtolower($this->clean($input['email'] ?? '', 160));
+        $category = $this->clean($input['category'] ?? '', 20);
+        $subject = $this->clean($input['subject'] ?? '', 160);
+        $message = $this->clean($input['message'] ?? '', 2000);
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            !in_array($category, ['queja', 'duda', 'sugerencia'], true) || $subject === '' || $message === '') {
+            return ['status' => 422, 'data' => ['error' => 'Completa tu nombre, correo, tipo de mensaje, asunto y mensaje.']];
+        }
+        $insert = $this->db->prepare(
+            "INSERT INTO preguntas_tienda (producto_id, categoria, asunto, nombre, correo, pregunta, estado)
+             VALUES (NULL, :category, :subject, :name, :email, :message, 'nueva')"
+        );
+        $insert->execute([
+            'category' => $category, 'subject' => $subject, 'name' => $name,
+            'email' => $email, 'message' => $message,
+        ]);
+
+        return ['status' => 201, 'data' => ['message' => 'Recibimos tu mensaje. El equipo de CliniBox dará seguimiento.']];
+    }
+
+    public function answerQuestion(array $input, int $userId): array
+    {
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        $answer = $this->clean($input['answer'] ?? '', 2000);
+        if ($id === false || $id < 1 || $answer === '') {
+            return ['status' => 422, 'data' => ['error' => 'Escribe una respuesta para guardar.']];
+        }
+        $update = $this->db->prepare(
+            "UPDATE preguntas_tienda SET respuesta = :answer, estado = 'respondida',
+                    respondido_por = :user_id, responded_at = UTC_TIMESTAMP()
+             WHERE id = :id"
+        );
+        $update->execute(['answer' => $answer, 'user_id' => $userId, 'id' => $id]);
+        if ($update->rowCount() === 0) {
+            $check = $this->db->prepare('SELECT 1 FROM preguntas_tienda WHERE id = :id');
+            $check->execute(['id' => $id]);
+            if (!$check->fetchColumn()) {
+                return ['status' => 404, 'data' => ['error' => 'La duda ya no está disponible.']];
+            }
+        }
+
+        return ['status' => 200, 'data' => ['message' => 'Respuesta guardada.']];
+    }
+
+    public function invoices(int $limit = 250): array
+    {
+        $statement = $this->db->prepare(
+            "SELECT f.id, f.folio_factura, f.venta_folio, f.receptor_nombre, f.rfc,
+                    f.correo, f.codigo_postal, f.regimen_fiscal, f.uso_cfdi, f.created_at,
+                    v.id AS venta_id, v.metodo_pago, v.subtotal, v.descuento, v.total, v.created_at AS venta_fecha,
+                    u.nombre AS cajero
+             FROM facturas_tienda f
+             INNER JOIN ventas v ON v.folio = f.venta_folio
+             INNER JOIN usuarios u ON u.id = v.usuario_id
+             WHERE v.canal = 'fisica'
+             ORDER BY f.id DESC LIMIT :limit"
+        );
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        if (!$rows) {
+            return [];
+        }
+
+        $saleIds = array_column($rows, 'venta_id');
+        $placeholders = implode(',', array_fill(0, count($saleIds), '?'));
+        $details = $this->db->prepare(
+            "SELECT venta_id, producto_id, codigo_barras, producto_nombre, cantidad, precio_unitario, total_linea
+             FROM venta_detalles WHERE venta_id IN ({$placeholders}) ORDER BY id"
+        );
+        $details->execute($saleIds);
+        $itemsBySale = [];
+        foreach ($details->fetchAll() as $item) {
+            $itemsBySale[$item['venta_id']][] = $this->normaliseLine($item);
+        }
+
+        return array_map(fn(array $row): array => [
+            'id' => (int) $row['id'],
+            'folio' => (string) $row['folio_factura'],
+            'sale_folio' => (string) $row['venta_folio'],
+            'customer_name' => (string) $row['receptor_nombre'],
+            'rfc' => (string) $row['rfc'],
+            'email' => (string) $row['correo'],
+            'postal_code' => (string) $row['codigo_postal'],
+            'tax_regime' => (string) $row['regimen_fiscal'],
+            'cfdi_use' => (string) $row['uso_cfdi'],
+            'created_at' => $this->isoDate($row['created_at']),
+            'sale_date' => $this->isoDate($row['venta_fecha']),
+            'cashier' => (string) $row['cajero'],
+            'payment_method' => (string) $row['metodo_pago'],
+            'subtotal' => (float) $row['subtotal'],
+            'discount' => (float) $row['descuento'],
+            'total' => (float) $row['total'],
+            'items' => $itemsBySale[$row['venta_id']] ?? [],
+        ], $rows);
+    }
+
+    public function createInvoice(array $input, int $userId): array
+    {
+        $saleFolio = $this->clean($input['sale_folio'] ?? '', 40);
+        $name = $this->clean($input['customer_name'] ?? '', 160);
+        $rfc = strtoupper($this->clean($input['rfc'] ?? '', 13));
+        $email = strtolower($this->clean($input['email'] ?? '', 160));
+        $postalCode = preg_replace('/\D/', '', (string) ($input['postal_code'] ?? ''));
+        $taxRegime = $this->clean($input['tax_regime'] ?? '', 3);
+        $cfdiUse = strtoupper($this->clean($input['cfdi_use'] ?? '', 3));
+
+        if ($saleFolio === '' || $name === '' || !preg_match('/^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/u', $rfc) ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) || !preg_match('/^\d{5}$/D', $postalCode) ||
+            !preg_match('/^\d{3}$/D', $taxRegime) || !preg_match('/^[A-Z]\d{2}$/D', $cfdiUse)) {
+            return ['status' => 422, 'data' => ['error' => 'Revisa los datos fiscales: RFC, correo, código postal, régimen y uso CFDI.']];
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $sale = $this->db->prepare("SELECT id FROM ventas WHERE folio = :folio AND canal = 'fisica' LIMIT 1 FOR UPDATE");
+            $sale->execute(['folio' => $saleFolio]);
+            if (!$sale->fetchColumn()) {
+                $this->db->rollBack();
+                return ['status' => 404, 'data' => ['error' => 'No encontramos esa venta para facturar.']];
+            }
+            $existing = $this->db->prepare('SELECT id FROM facturas_tienda WHERE venta_folio = :folio LIMIT 1');
+            $existing->execute(['folio' => $saleFolio]);
+            if ($existing->fetchColumn()) {
+                $this->db->rollBack();
+                return ['status' => 409, 'data' => ['error' => 'Esta venta ya tiene un registro de facturación.']];
+            }
+
+            $insert = $this->db->prepare(
+                'INSERT INTO facturas_tienda
+                    (venta_folio, receptor_nombre, rfc, correo, codigo_postal, regimen_fiscal, uso_cfdi, creado_por)
+                 VALUES (:sale_folio, :name, :rfc, :email, :postal_code, :tax_regime, :cfdi_use, :user_id)'
+            );
+            $insert->execute([
+                'sale_folio' => $saleFolio, 'name' => $name, 'rfc' => $rfc, 'email' => $email,
+                'postal_code' => $postalCode, 'tax_regime' => $taxRegime, 'cfdi_use' => $cfdiUse,
+                'user_id' => $userId,
+            ]);
+            $id = (int) $this->db->lastInsertId();
+            $invoiceFolio = 'INT-' . gmdate('ym') . '-' . str_pad((string) $id, 7, '0', STR_PAD_LEFT);
+            $setFolio = $this->db->prepare('UPDATE facturas_tienda SET folio_factura = :folio WHERE id = :id');
+            $setFolio->execute(['folio' => $invoiceFolio, 'id' => $id]);
+            $this->db->commit();
+
+            return ['status' => 201, 'data' => ['invoice' => $this->invoices(1)[0] ?? null]];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function salesReport(string $from, string $to): array
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $to) ||
+            !checkdate((int) substr($from, 5, 2), (int) substr($from, 8, 2), (int) substr($from, 0, 4)) ||
+            !checkdate((int) substr($to, 5, 2), (int) substr($to, 8, 2), (int) substr($to, 0, 4)) || $from > $to) {
+            throw new DomainException('Selecciona un rango de fechas válido.');
+        }
+        $until = (new \DateTimeImmutable($to, new \DateTimeZone('UTC')))->modify('+1 day')->format('Y-m-d 00:00:00');
+        $range = ['from' => $from . ' 00:00:00', 'until' => $until];
+
+        $totals = $this->db->prepare(
+            "SELECT COUNT(*) AS sales_count, COALESCE(SUM(total), 0) AS sales_total,
+                    COALESCE(SUM(subtotal), 0) AS subtotal
+             FROM ventas WHERE canal = 'fisica' AND created_at >= :from_at AND created_at < :until_at"
+        );
+        $totals->execute(['from_at' => $range['from'], 'until_at' => $range['until']]);
+        $summary = $totals->fetch();
+
+        $byPayment = $this->db->prepare(
+            "SELECT metodo_pago, COUNT(*) AS sales_count, COALESCE(SUM(total), 0) AS amount
+             FROM ventas WHERE canal = 'fisica' AND created_at >= :from_at AND created_at < :until_at
+             GROUP BY metodo_pago ORDER BY amount DESC"
+        );
+        $byPayment->execute(['from_at' => $range['from'], 'until_at' => $range['until']]);
+
+        $byDay = $this->db->prepare(
+            "SELECT DATE(created_at) AS sale_day, COUNT(*) AS sales_count, COALESCE(SUM(total), 0) AS amount
+             FROM ventas WHERE canal = 'fisica' AND created_at >= :from_at AND created_at < :until_at
+             GROUP BY DATE(created_at) ORDER BY sale_day"
+        );
+        $byDay->execute(['from_at' => $range['from'], 'until_at' => $range['until']]);
+
+        $invoiceCount = $this->db->prepare("SELECT COUNT(*) FROM facturas_tienda f INNER JOIN ventas v ON v.folio = f.venta_folio WHERE v.canal = 'fisica' AND f.created_at >= :from_at AND f.created_at < :until_at");
+        $invoiceCount->execute(['from_at' => $range['from'], 'until_at' => $range['until']]);
+
+        return [
+            'from' => $from, 'to' => $to,
+            'sales_count' => (int) $summary['sales_count'],
+            'sales_total' => (float) $summary['sales_total'],
+            'subtotal' => (float) $summary['subtotal'],
+            'invoice_count' => (int) $invoiceCount->fetchColumn(),
+            'by_payment' => array_map(static fn(array $row): array => [
+                'method' => (string) $row['metodo_pago'], 'count' => (int) $row['sales_count'], 'amount' => (float) $row['amount'],
+            ], $byPayment->fetchAll()),
+            'by_day' => array_map(static fn(array $row): array => [
+                'date' => (string) $row['sale_day'], 'count' => (int) $row['sales_count'], 'amount' => (float) $row['amount'],
+            ], $byDay->fetchAll()),
+        ];
     }
 
     public function track(string $folio, string $token): ?array
@@ -147,16 +428,34 @@ class Pharmacy
         $name = $this->clean($input['name'] ?? '', 160);
         $category = $this->clean($input['category'] ?? 'Medicamentos', 120) ?: 'Medicamentos';
         $description = $this->clean($input['description'] ?? '', 5000);
+        $sku = $this->clean($input['sku'] ?? '', 60);
         $barcode = preg_replace('/\s+/', '', (string) ($input['barcode'] ?? ''));
         $price = round((float) ($input['price'] ?? 0), 2);
+        $costRaw = trim((string) ($input['cost'] ?? ''));
+        $marginRaw = trim((string) ($input['margin'] ?? ''));
+        $cost = $costRaw === '' ? null : filter_var($costRaw, FILTER_VALIDATE_FLOAT);
+        $margin = $marginRaw === '' ? null : filter_var($marginRaw, FILTER_VALIDATE_FLOAT);
         $stock = filter_var($input['stock'] ?? 0, FILTER_VALIDATE_INT);
         $minStock = filter_var($input['min_stock'] ?? 5, FILTER_VALIDATE_INT);
         $id = filter_var($input['id'] ?? 0, FILTER_VALIDATE_INT);
+        $active = isset($input['active']) ? (int) ((string) $input['active'] === '1' || $input['active'] === true) : 0;
         $emoji = $this->clean($input['emoji'] ?? '💊', 16) ?: '💊';
 
-        if ($name === '' || $price < 0 || $stock === false || $stock < 0 || $minStock === false || $minStock < 0 || $id === false || $id < 0) {
-            return ['status' => 422, 'data' => ['error' => 'Revisa el nombre, precio y existencias.']];
+        if ($cost !== null && $cost !== false && $margin !== null && $margin !== false) {
+            $price = round((float) $cost * (1 + (float) $margin / 100), 2);
         }
+
+        if ($name === '' || !in_array($category, (new Product())->categories(), true) ||
+            ($sku !== '' && !preg_match('/^[A-Za-z0-9-]{2,60}$/D', $sku)) || $price < 0 ||
+            ($costRaw !== '' && ($cost === false || $cost < 0)) ||
+            ($marginRaw !== '' && ($margin === false || $margin < 0 || $margin > 10000)) ||
+            (($costRaw === '') !== ($marginRaw === '')) ||
+            $stock === false || $stock < 0 || $minStock === false || $minStock < 0 ||
+            $id === false || $id < 0 || !in_array($active, [0, 1], true)) {
+            return ['status' => 422, 'data' => ['error' => 'Revisa los datos del producto, costo, margen y existencias.']];
+        }
+        $cost = $cost === false ? null : $cost;
+        $margin = $margin === false ? null : $margin;
         if ($barcode !== '' && !preg_match('/^[A-Za-z0-9-]{6,32}$/', $barcode)) {
             return ['status' => 422, 'data' => ['error' => 'El código debe tener entre 6 y 32 caracteres.']];
         }
@@ -164,7 +463,7 @@ class Pharmacy
         try {
             $this->db->beginTransaction();
             if ($id > 0) {
-                $find = $this->db->prepare('SELECT stock, codigo_barras FROM productos WHERE id = :id FOR UPDATE');
+                $find = $this->db->prepare('SELECT stock, sku, codigo_barras, costo, margen_porcentaje FROM productos WHERE id = :id FOR UPDATE');
                 $find->execute(['id' => $id]);
                 $current = $find->fetch();
                 if (!$current) {
@@ -174,25 +473,36 @@ class Pharmacy
                 if ($barcode === '') {
                     $barcode = (string) $current['codigo_barras'];
                 }
+                if ($sku === '') $sku = (string) ($current['sku'] ?? '');
+                if ($cost !== null && $margin !== null) $price = round($cost * (1 + $margin / 100), 2);
                 if (!$this->barcodeAvailable($barcode, $id)) {
                     $this->db->rollBack();
                     return ['status' => 409, 'data' => ['error' => 'Ese código de barras ya está asignado a otro producto.']];
                 }
+                if (!$this->skuAvailable($sku, $id)) {
+                    $this->db->rollBack();
+                    return ['status' => 409, 'data' => ['error' => 'Ese SKU ya está asignado a otro producto.']];
+                }
 
                 $update = $this->db->prepare(
-                    'UPDATE productos SET codigo_barras = :barcode, nombre = :name, categoria = :category,
-                         descripcion = :description, emoji = :emoji, precio = :price, stock = :stock, stock_minimo = :min_stock
+                    'UPDATE productos SET sku = :sku, codigo_barras = :barcode, nombre = :name, categoria = :category,
+                         descripcion = :description, costo = :cost, margen_porcentaje = :margin, emoji = :emoji,
+                         precio = :price, stock = :stock, stock_minimo = :min_stock, activo = :active
                      WHERE id = :id'
                 );
                 $update->execute([
+                    'sku' => $sku !== '' ? $sku : null,
                     'barcode' => $barcode !== '' ? $barcode : null,
                     'name' => $name,
                     'category' => $category,
                     'description' => $description !== '' ? $description : null,
+                    'cost' => $cost,
+                    'margin' => $margin,
                     'emoji' => $emoji,
                     'price' => $price,
                     'stock' => $stock,
                     'min_stock' => $minStock,
+                    'active' => $active,
                     'id' => $id,
                 ]);
                 $delta = $stock - (int) $current['stock'];
@@ -204,24 +514,35 @@ class Pharmacy
                     $this->db->rollBack();
                     return ['status' => 409, 'data' => ['error' => 'Ese código de barras ya está asignado a otro producto.']];
                 }
+                if (!$this->skuAvailable($sku)) {
+                    $this->db->rollBack();
+                    return ['status' => 409, 'data' => ['error' => 'Ese SKU ya está asignado a otro producto.']];
+                }
                 $insert = $this->db->prepare(
-                    'INSERT INTO productos (sku, codigo_barras, nombre, categoria, descripcion, emoji, precio, stock, stock_minimo, activo)
-                     VALUES (NULL, :barcode, :name, :category, :description, :emoji, :price, :stock, :min_stock, 1)'
+                    'INSERT INTO productos (sku, codigo_barras, nombre, categoria, descripcion, costo, margen_porcentaje,
+                         emoji, precio, stock, stock_minimo, activo)
+                     VALUES (:sku, :barcode, :name, :category, :description, :cost, :margin, :emoji, :price, :stock, :min_stock, :active)'
                 );
                 $insert->execute([
+                    'sku' => $sku !== '' ? $sku : null,
                     'barcode' => $barcode !== '' ? $barcode : null,
                     'name' => $name,
                     'category' => $category,
                     'description' => $description !== '' ? $description : null,
+                    'cost' => $cost,
+                    'margin' => $margin,
                     'emoji' => $emoji,
                     'price' => $price,
                     'stock' => $stock,
                     'min_stock' => $minStock,
+                    'active' => $active,
                 ]);
                 $id = (int) $this->db->lastInsertId();
-                $sku = $this->generateSku($id);
-                $setSku = $this->db->prepare('UPDATE productos SET sku = :sku WHERE id = :id');
-                $setSku->execute(['sku' => $sku, 'id' => $id]);
+                if ($sku === '') {
+                    $sku = $this->generateSku($id);
+                    $setSku = $this->db->prepare('UPDATE productos SET sku = :sku WHERE id = :id');
+                    $setSku->execute(['sku' => $sku, 'id' => $id]);
+                }
                 if ($barcode === '') {
                     $barcode = $this->generateBarcode($id);
                     $setBarcode = $this->db->prepare('UPDATE productos SET codigo_barras = :barcode WHERE id = :id');
@@ -247,7 +568,7 @@ class Pharmacy
         }
     }
 
-    public function createSale(array $input, int $userId): array
+    public function createSale(array $input, int $userId, string $channel = 'fisica'): array
     {
         $items = $this->normaliseItems($input['items'] ?? []);
         if (!$items) {
@@ -263,7 +584,7 @@ class Pharmacy
             }
 
             $saleItems = [];
-            $total = 0.0;
+            $subtotal = 0.0;
             foreach ($matched as $line) {
                 $product = $line['product'];
                 $quantity = $line['quantity'];
@@ -272,7 +593,7 @@ class Pharmacy
                     return ['status' => 409, 'data' => ['error' => 'Existencias insuficientes para ' . $product['nombre'] . '.']];
                 }
                 $lineTotal = round((float) $product['precio'] * $quantity, 2);
-                $total += $lineTotal;
+                $subtotal += $lineTotal;
                 $saleItems[] = [
                     'product_id' => (int) $product['id'],
                     'barcode' => $product['codigo_barras'],
@@ -283,9 +604,22 @@ class Pharmacy
                 ];
             }
 
+            $discountValue = $input['discount'] ?? 0;
+            if (!is_numeric($discountValue) || (float) $discountValue < 0) {
+                $this->db->rollBack();
+                return ['status' => 422, 'data' => ['error' => 'El descuento debe ser un importe válido y no negativo.']];
+            }
+            $discount = round((float) $discountValue, 2);
+            $subtotal = round($subtotal, 2);
+            if ($discount > $subtotal) {
+                $this->db->rollBack();
+                return ['status' => 422, 'data' => ['error' => 'El descuento no puede ser mayor que el subtotal.']];
+            }
+            $total = round($subtotal - $discount, 2);
+
             $folio = 'V-' . gmdate('Ymd-His') . '-' . strtoupper(bin2hex(random_bytes(3)));
             $payment = $this->clean($input['payment_method'] ?? 'efectivo', 30) ?: 'efectivo';
-            $sale = $this->insertSale($folio, $userId, $payment, $total, $saleItems);
+            $sale = $this->insertSale($folio, $userId, $payment, $subtotal, $discount, $total, $saleItems, $channel);
             foreach ($matched as $line) {
                 $this->changeStock((int) $line['product']['id'], -$line['quantity']);
                 $this->recordMovement((int) $line['product']['id'], -$line['quantity'], 'salida', 'Venta ' . $folio, $userId);
@@ -512,13 +846,13 @@ class Pharmacy
         return $matched;
     }
 
-    private function insertSale(string $folio, int $userId, string $payment, float $total, array $items): array
+    private function insertSale(string $folio, int $userId, string $payment, float $subtotal, float $discount, float $total, array $items, string $channel): array
     {
         $insert = $this->db->prepare(
-            'INSERT INTO ventas (folio, usuario_id, metodo_pago, subtotal, total)
-             VALUES (:folio, :user_id, :payment, :subtotal, :total)'
+            'INSERT INTO ventas (folio, usuario_id, metodo_pago, subtotal, descuento, total, canal)
+             VALUES (:folio, :user_id, :payment, :subtotal, :discount, :total, :channel)'
         );
-        $insert->execute(['folio' => $folio, 'user_id' => $userId, 'payment' => $payment, 'subtotal' => $total, 'total' => $total]);
+        $insert->execute(['folio' => $folio, 'user_id' => $userId, 'payment' => $payment, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'channel' => $channel]);
         $saleId = (int) $this->db->lastInsertId();
         $details = $this->db->prepare(
             'INSERT INTO venta_detalles (venta_id, producto_id, codigo_barras, producto_nombre, cantidad, precio_unitario, total_linea)
@@ -544,7 +878,8 @@ class Pharmacy
                 unset($item['product_id']);
                 return $item;
             }, $items),
-            'subtotal' => $total,
+            'subtotal' => $subtotal,
+            'discount' => $discount,
             'total' => $total,
             'payment_method' => $payment,
             'cashier' => (string) ($_SESSION['user']['name'] ?? 'Personal de farmacia'),
@@ -647,6 +982,9 @@ class Pharmacy
         $row['min_stock'] = (int) $row['min_stock'];
         $row['emoji'] = $row['emoji'] ?: '💊';
         $row['description'] = (string) ($row['description'] ?? '');
+        if (array_key_exists('cost', $row)) $row['cost'] = $row['cost'] !== null ? (float) $row['cost'] : null;
+        if (array_key_exists('margin', $row)) $row['margin'] = $row['margin'] !== null ? (float) $row['margin'] : null;
+        if (array_key_exists('active', $row)) $row['active'] = (int) $row['active'];
 
         return $row;
     }
@@ -655,7 +993,8 @@ class Pharmacy
     {
         $statement = $this->db->prepare(
             'SELECT id, sku, codigo_barras AS barcode, nombre AS name, categoria AS category,
-                    descripcion AS description, precio AS price, stock, stock_minimo AS min_stock, emoji
+                    descripcion AS description, costo AS cost, margen_porcentaje AS margin,
+                    precio AS price, stock, stock_minimo AS min_stock, activo AS active, emoji
              FROM productos WHERE id = :id LIMIT 1'
         );
         $statement->execute(['id' => $id]);
@@ -671,6 +1010,21 @@ class Pharmacy
         }
         $sql = 'SELECT id FROM productos WHERE codigo_barras = :barcode';
         $parameters = ['barcode' => $barcode];
+        if ($exceptId !== null) {
+            $sql .= ' AND id <> :except_id';
+            $parameters['except_id'] = $exceptId;
+        }
+        $statement = $this->db->prepare($sql . ' LIMIT 1');
+        $statement->execute($parameters);
+
+        return $statement->fetchColumn() === false;
+    }
+
+    private function skuAvailable(string $sku, ?int $exceptId = null): bool
+    {
+        if ($sku === '') return true;
+        $sql = 'SELECT id FROM productos WHERE sku = :sku';
+        $parameters = ['sku' => $sku];
         if ($exceptId !== null) {
             $sql .= ' AND id <> :except_id';
             $parameters['except_id'] = $exceptId;

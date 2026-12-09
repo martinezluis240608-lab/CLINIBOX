@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Acceso | CliniBox</title>
     <link rel="stylesheet" href="/CLINIBOX/public/assets/css/login_medico.css?v=20261126.1">
-    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
-    <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=7">
+    <script src="/CLINIBOX/public/assets/js/page-size.js?v=3" defer></script>
 </head>
 <body class="auth-page">
 <main class="auth-shell">

@@ -346,3 +346,78 @@ body .doctor-info .btn-agendar { align-self: start; margin-top: auto; }
         background-attachment: scroll;
     }
 }
+
+/* Escala y navegación compartidas para mantener una lectura cómoda en todos los módulos. */
+html { font-size: 16px; }
+html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+html body { font-size: 1rem; line-height: 1.5; }
+html body :is(button, input, select, textarea) { font-size: 1rem; }
+html body :is(.main-content, .admin-content, .patient-main, .pos-main, .app-shell, .admin-shell, .pos-shell) {
+    min-width: 0;
+    max-width: 100%;
+}
+html body :is(.sidebar, .patient-sidebar, .admin-sidebar, .pos-sidebar) { min-width: 0; }
+html body .app-shell:not(.patient-shell) { grid-template-columns: 288px minmax(0, 1fr); }
+html body .app-shell > .sidebar { width: 288px; flex: 0 0 288px; }
+html body .patient-shell { --sidebar-w: 288px; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+html body .pos-shell { grid-template-columns: 288px minmax(0, 1fr); }
+html body .admin-sidebar { width: 280px; padding-inline: 18px; }
+html body .admin-main { margin-left: 280px; }
+html body .admin-content { width: min(100%, 1640px); padding-right: clamp(22px, 3vw, 48px); padding-left: clamp(22px, 3vw, 48px); }
+html body :is(.nav-list a, .admin-nav a, .side-link, .shop-category) {
+    min-height: 48px;
+    font-size: 15px;
+    line-height: 1.4;
+}
+html body .nav-list a { padding: 12px 14px; }
+html body .admin-nav a { padding-inline: 14px; }
+html body .side-link { padding: 12px 14px; }
+html body .admin-nav-caption,
+html body .sidebar-label,
+html body .admin-nav-group-label { font-size: 12px; }
+html body .profile-menu { font-size: 16px; }
+html body .profile-menu-name small,
+html body .profile-menu-options a,
+html body .profile-menu-options button { font-size: 14px; }
+html body :is(.admin-panel, .card, .glass-panel, .panel, .stat-card, .mini-stat, .admin-stat-card) {
+    min-width: 0;
+    max-width: 100%;
+}
+html body :is(.admin-table-scroll, .table-scroll, .table-wrapper) { max-width: 100%; overflow-x: auto; }
+html body :is(.main-content, .admin-content, .patient-main, .pos-main) :is(p, li, td, th, label, button, input, select, textarea) {
+    font-size: max(14px, 1em);
+}
+html body :is(.main-content, .admin-content, .patient-main, .pos-main) :is(small, .muted, .eyebrow, .admin-eyebrow, .admin-section-kicker) {
+    font-size: max(12px, .85em);
+}
+
+@media (max-width: 900px) {
+    html body .app-shell:not(.patient-shell) { flex-direction: column; }
+    html body .app-shell > .sidebar { width: 100%; flex-basis: auto; }
+    html body .app-shell.patient-shell { grid-template-columns: minmax(0, 1fr); }
+    html body .patient-sidebar { position: static; width: 100%; height: auto; padding: 16px; }
+    html body .patient-sidebar .nav-list { flex-flow: row wrap; }
+    html body .pos-shell { grid-template-columns: minmax(0, 1fr); }
+    html body .pos-sidebar { position: sticky; top: 0; z-index: 20; width: 100%; height: auto; flex-flow: row wrap; overflow: visible; padding: 12px 16px; }
+    html body .pos-sidebar .side-link { width: auto; flex: 0 1 auto; }
+    html body .pos-sidebar .side-link > span { display: inline; }
+    html body .admin-sidebar { position: sticky; inset: auto; z-index: 20; display: flex; width: 100%; height: auto; flex-flow: row wrap; gap: 8px 14px; padding: 12px 16px; }
+    html body .admin-body[data-admin-page] .admin-sidebar { display: flex; }
+    html body .admin-sidebar .admin-brand { flex: 1 1 200px; margin: 0; }
+    html body .admin-sidebar .admin-nav-caption,
+    html body .admin-sidebar .admin-sidebar-spacer,
+    html body .admin-sidebar .admin-store-link { display: none; }
+    html body .admin-sidebar .admin-nav { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; overflow: visible; }
+    html body .admin-sidebar .admin-nav a { flex: 0 1 auto; }
+    html body .admin-main { margin-left: 0; }
+    html body .admin-body[data-admin-page] .admin-profile { display: flex; grid-column: auto; grid-row: auto; padding: 0; border: 0; }
+}
+
+@media (max-width: 560px) {
+    html body .admin-content { padding-right: 16px; padding-left: 16px; }
+    html body .admin-sidebar { padding: 12px; }
+    html body .admin-sidebar .admin-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    html body .admin-sidebar .admin-nav a { min-width: 0; min-height: 46px; padding-inline: 10px; font-size: 14px; }
+    html body .admin-sidebar .admin-nav a span:first-of-type { overflow-wrap: anywhere; }
+    html body .pos-main, html body .main-content, html body .patient-main { padding-inline: 16px; }
+}

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="{{baseUrl}}">
+    <title>Punto de venta CliniBox</title>
+    <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/css/administador_tienda.css?v=20261204.1">
+    <link rel="stylesheet" href="assets/css/profile-menu.css?v=3">
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=7">
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda-fisica.css?v=20261204.5">
+    <script src="assets/js/profile-menu.js?v=2" defer></script>
+    <script src="/CLINIBOX/public/assets/js/page-size.js?v=3" defer></script>
+    <script src="/CLINIBOX/public/assets/js/tienda-fisica.js?v=20261204.6" defer></script>
+</head>
+<body class="admin-body" data-admin-page="physical-store">
+<div class="admin-shell physical-store-shell">
+    <aside class="admin-sidebar">
+        <clinibox-profile-menu data-label="Punto de venta CliniBox"></clinibox-profile-menu>
+        <div class="admin-nav-caption">OPERACIÓN DE TIENDA</div>
+        <nav class="admin-nav" aria-label="Módulos del punto de venta CliniBox">
+            <a href="#resumen" class="active" data-section="resumen"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Resumen</span></a>
+            <a href="#caja" data-section="caja"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v14H4z"/><path d="M8 9h8m-8 4h5"/></svg><span>Caja y cobro</span></a>
+            <a href="#facturacion" data-section="facturacion"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6m-6 4h6"/></svg><span>Facturación</span></a>
+            <a href="#reportes" data-section="reportes"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg><span>Reportes</span></a>
+            <a href="#productos" data-section="productos"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.7v8.6L12 21l-8.5-4.7V7.7L12 3Z"/><path d="M3.8 7.8 12 12.4l8.2-4.6"/></svg><span>Productos</span></a>
+            <a href="#pedidos" data-section="pedidos"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v12H3zM14 11h4l3 3v5h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="17.5" cy="19" r="1.5"/></svg><span>Empaque y guías</span><b class="admin-nav-count" data-order-count>0</b></a>
+            <a href="#comentarios" data-section="comentarios"><svg viewBox="0 0 24 24" fill="none"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.4 8.4 0 0 1-3.8-.9L4 20l1.3-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span>Dudas y comentarios</span><b class="admin-nav-count" data-question-count>0</b></a>
+        </nav>
+        <div class="admin-sidebar-spacer"></div>
+        <a class="admin-store-link" href="tienda" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10v10h18V10M2 4h20l-1.5 6H3.5L2 4Z"/></svg><span>Abrir tienda en línea</span></a>
+        <div class="admin-profile"><span class="admin-avatar" data-staff-initial>{{staffInitial}}</span><span class="admin-profile-copy"><strong>{{staffName}}</strong><small>Punto de venta CliniBox</small></span><form action="logout" method="post"><button type="submit" class="admin-logout" aria-label="Cerrar sesión" title="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-4 4-4-4-4m4 4H9"/></svg></button></form></div>
+    </aside>
+
+    <main class="admin-main"><div class="admin-content">
+        <header class="admin-topbar"><div class="admin-breadcrumb"><span>CliniBox</span><span class="admin-breadcrumb-separator">/</span><span data-breadcrumb>Punto de venta CliniBox</span></div><div class="admin-topbar-actions"><span class="admin-live-status"><i></i> Sistema activo</span><span class="admin-topbar-divider"></span><time class="admin-topbar-date" data-current-date></time><span class="admin-topbar-avatar">{{staffInitial}}</span></div></header>
+        <header class="admin-page-heading"><div><p class="admin-eyebrow">OPERACIÓN PRESENCIAL Y PEDIDOS DIGITALES</p><h1 data-page-title>Punto de venta CliniBox</h1><p class="admin-page-description">Caja, catálogo, preparación de pedidos y atención de clientes desde un solo módulo.</p></div><button class="admin-button" type="button" data-refresh>Actualizar datos</button></header>
+        <div class="admin-alert" data-notice role="status" aria-live="polite" hidden></div>
+
+        <section class="physical-section active" id="section-resumen" data-panel="resumen">
+            <div class="admin-stats physical-stats">
+                <article class="admin-stat-card"><span class="admin-stat-icon icon-teal"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.7v8.6L12 21l-8.5-4.7V7.7L12 3Z"/></svg></span><span class="admin-stat-label">Productos activos</span><strong data-stat="products">0</strong><small>Catálogo compartido con tienda en línea</small></article>
+                <article class="admin-stat-card"><span class="admin-stat-icon icon-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19.5h16M6.5 16V9m5.5 7V4m5.5 12v-4"/></svg></span><span class="admin-stat-label">Unidades disponibles</span><strong data-stat="stock">0</strong><small>Existencia de la tienda</small></article>
+                <article class="admin-stat-card"><span class="admin-stat-icon icon-amber"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v12H3zM14 11h4l3 3v5h-7z"/></svg></span><span class="admin-stat-label">Pedidos por preparar</span><strong data-stat="orders">0</strong><small>Compras en línea pendientes</small></article>
+                <article class="admin-stat-card"><span class="admin-stat-icon icon-purple"><svg viewBox="0 0 24 24" fill="none"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.4 8.4 0 0 1-3.8-.9L4 20l1.3-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5"/></svg></span><span class="admin-stat-label">Dudas nuevas</span><strong data-stat="questions">0</strong><small>Mensajes de clientes en línea</small></article>
+            </div>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">PRÓXIMOS PASOS</span><h2>Punto de venta CliniBox</h2><p>Usa los accesos para cobrar, actualizar productos, preparar pedidos y contestar clientes.</p></div></div><div class="admin-quick-grid physical-quick-grid">
+                <a class="admin-quick-card" href="#caja" data-section="caja"><span class="admin-quick-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v14H4zM8 9h8m-8 4h5"/></svg></span><span><strong>Abrir caja</strong><small>Escanea artículos y registra el cobro.</small></span><b>→</b></a>
+                <a class="admin-quick-card quick-products" href="#productos" data-section="productos"><span class="admin-quick-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14"/></svg></span><span><strong>Dar de alta productos</strong><small>Actualiza el catálogo visible en línea.</small></span><b>→</b></a>
+                <a class="admin-quick-card" href="#pedidos" data-section="pedidos"><span class="admin-quick-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v12H3zM14 11h4l3 3v5h-7z"/></svg></span><span><strong>Empacar pedidos</strong><small>Captura la paquetería y genera etiquetas.</small></span><b>→</b></a>
+                <a class="admin-quick-card quick-inventory" href="#comentarios" data-section="comentarios"><span class="admin-quick-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.4 8.4 0 0 1-3.8-.9L4 20l1.3-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5"/></svg></span><span><strong>Atender dudas</strong><small>Revisa y responde preguntas de la tienda.</small></span><b>→</b></a>
+            </div></section>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">ACTIVIDAD RECIENTE</span><h2>Pedidos en línea recientes</h2></div><a class="admin-text-link" href="#pedidos" data-section="pedidos">Ver pedidos →</a></div><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Folio</th><th>Cliente</th><th>Entrega</th><th>Estado</th><th>Total</th></tr></thead><tbody data-recent-orders><tr><td colspan="5">No hay pedidos registrados.</td></tr></tbody></table></div></section>
+        </section>
+
+        <section class="physical-section" id="section-caja" data-panel="caja">
+            <div class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">COBRO PRESENCIAL</span><h2>Nueva venta</h2><p>Agrega productos del inventario compartido. Cada cobro genera un ticket imprimible.</p></div></div>
+                <div class="physical-sale-layout">
+                    <section class="physical-pos-catalog" aria-label="Catálogo de productos">
+                        <label class="admin-field physical-pos-search"><span>Buscar producto</span><input type="search" data-sale-search placeholder="Nombre, descripción o código de barras"></label>
+                        <div class="physical-pos-category-split" data-sale-categories role="group" aria-label="Filtrar productos por categoría">
+                            <button type="button" class="physical-pos-category-main" data-category-current>Todas las categorías</button>
+                            <button type="button" class="physical-pos-category-toggle" data-category-toggle aria-label="Mostrar categorías" aria-expanded="false" aria-haspopup="menu"><span aria-hidden="true">▾</span></button>
+                            <div class="physical-pos-category-menu" data-category-menu role="menu" hidden></div>
+                        </div>
+                        <label class="admin-field physical-pos-barcode"><span>Escanear código de barras</span><input data-sale-barcode autocomplete="off" placeholder="Escanea o escribe el código"></label>
+                        <div class="physical-pos-products" data-pos-products><div class="physical-pos-empty">Cargando productos del catálogo…</div></div>
+                    </section>
+                    <aside class="physical-sale-summary" aria-label="Resumen del cobro">
+                        <div class="physical-pos-ticket-heading"><span class="admin-section-kicker">CAJA FÍSICA</span><h3>Ticket actual</h3><small><span data-cart-count>0</span> productos</small></div>
+                        <div class="physical-pos-ticket-lines" data-sale-lines><div class="physical-pos-empty">Agrega productos al ticket.</div></div>
+                        <div class="physical-sale-summary-row"><span>Subtotal</span><strong data-sale-subtotal>$0.00</strong></div>
+                        <label class="admin-field"><span>Descuento ($)</span><input type="number" min="0" step="0.01" value="0" data-sale-discount></label>
+                        <div class="physical-sale-summary-row"><span>Descuento aplicado</span><strong data-sale-discount-total>−$0.00</strong></div>
+                        <div class="physical-sale-summary-row physical-sale-grand-total"><span>Total</span><strong data-sale-total>$0.00</strong></div>
+                        <label class="admin-field"><span>Forma de pago</span><select data-payment><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></label>
+                        <button class="admin-button" type="button" data-charge disabled>Cobrar y emitir ticket</button>
+                    </aside>
+                </div>
+            </div>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">CAJA</span><h2>Ventas recientes</h2></div></div><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Folio</th><th>Fecha</th><th>Responsable</th><th>Pago</th><th>Total</th><th></th></tr></thead><tbody data-sales><tr><td colspan="6">No hay ventas registradas.</td></tr></tbody></table></div></section>
+        </section>
+
+        <section class="physical-section" id="section-facturacion" data-panel="facturacion">
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">DATOS DEL RECEPTOR</span><h2>Crear factura</h2><p>Asocia una venta cobrada con los datos fiscales del cliente.</p></div></div>
+                <form class="admin-form-grid physical-invoice-form" data-invoice-form>
+                    <label class="admin-field"><span>Venta / ticket</span><select name="sale_folio" data-invoice-sale required><option value="">Selecciona una venta sin facturar</option></select></label>
+                    <label class="admin-field"><span>Razón social o nombre</span><input name="customer_name" maxlength="160" required></label>
+                    <label class="admin-field"><span>RFC</span><input name="rfc" maxlength="13" required placeholder="XAXX010101000" autocapitalize="characters"></label>
+                    <label class="admin-field"><span>Correo</span><input name="email" type="email" maxlength="160" required></label>
+                    <label class="admin-field"><span>Código postal fiscal</span><input name="postal_code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required></label>
+                    <label class="admin-field"><span>Régimen fiscal</span><select name="tax_regime" required><option value="">Selecciona régimen</option><option value="601">601 · General de Ley Personas Morales</option><option value="603">603 · Personas Morales con Fines no Lucrativos</option><option value="605">605 · Sueldos y Salarios</option><option value="606">606 · Arrendamiento</option><option value="612">612 · Personas Físicas con Actividades Empresariales</option><option value="616">616 · Sin obligaciones fiscales</option><option value="621">621 · Incorporación Fiscal</option><option value="626">626 · Régimen Simplificado de Confianza</option></select></label>
+                    <label class="admin-field"><span>Uso del comprobante</span><select name="cfdi_use" required><option value="">Selecciona uso</option><option value="G01">G01 · Adquisición de mercancías</option><option value="G02">G02 · Devoluciones, descuentos o bonificaciones</option><option value="G03">G03 · Gastos en general</option><option value="S01">S01 · Sin efectos fiscales</option><option value="CP01">CP01 · Pagos</option></select></label>
+                    <div class="admin-form-actions physical-invoice-actions"><button class="admin-button" type="submit">Crear factura interna</button></div>
+                </form>
+            </section>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">HISTORIAL</span><h2>Facturas registradas</h2><p>Consulta los datos asociados a cada venta y vuelve a imprimir el documento.</p></div></div><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Folio interno</th><th>Venta</th><th>Fecha</th><th>Receptor / RFC</th><th>Total</th><th>Documento</th></tr></thead><tbody data-invoices><tr><td colspan="6">No hay facturas registradas.</td></tr></tbody></table></div><p class="physical-invoice-note">Estas facturas son registros y documentos internos; no están timbrados como CFDI ante el SAT.</p></section>
+        </section>
+
+        <section class="physical-section" id="section-reportes" data-panel="reportes">
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">RESULTADOS DE CAJA</span><h2>Reportes del punto de venta</h2><p>Genera un resumen de ventas y facturas por periodo.</p></div></div>
+                <form class="physical-report-filters" data-report-form><label class="admin-field"><span>Desde</span><input type="date" name="from" data-report-from required></label><label class="admin-field"><span>Hasta</span><input type="date" name="to" data-report-to required></label><button class="admin-button" type="submit">Generar reporte</button><button class="admin-button admin-button-light" type="button" data-export-report disabled>Exportar CSV</button></form>
+            </section>
+            <section class="admin-stats physical-report-stats"><article class="admin-stat-card"><span class="admin-stat-label">Ventas del periodo</span><strong data-report-sales-count>0</strong><small>Tickets cobrados</small></article><article class="admin-stat-card"><span class="admin-stat-label">Importe vendido</span><strong data-report-sales-total>$0.00</strong><small>Ventas del periodo</small></article><article class="admin-stat-card"><span class="admin-stat-label">Facturas internas</span><strong data-report-invoice-count>0</strong><small>Registros generados</small></article></section>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">TENDENCIA</span><h2>Ventas por día</h2></div></div><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Fecha</th><th>Tickets</th><th>Total</th></tr></thead><tbody data-report-days><tr><td colspan="3">No hay ventas en el periodo seleccionado.</td></tr></tbody></table></div></section>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">COBROS</span><h2>Ventas por forma de pago</h2></div></div><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Forma de pago</th><th>Tickets</th><th>Total</th></tr></thead><tbody data-report-payments><tr><td colspan="3">No hay ventas en el periodo seleccionado.</td></tr></tbody></table></div></section>
+        </section>
+
+        <section class="physical-section" id="section-productos" data-panel="productos">
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">CATÁLOGO COMPARTIDO</span><h2 data-product-heading>Dar de alta producto</h2><p>Los productos guardados estarán disponibles en la tienda en línea y en caja física.</p></div></div>
+                <form class="admin-form-grid physical-product-form" data-product-form><input type="hidden" name="id">
+                    <label class="admin-field"><span>Nombre del producto</span><input name="name" required maxlength="160"></label>
+                    <label class="admin-field"><span>SKU / Código interno</span><input name="sku" maxlength="60" placeholder="Se genera si lo dejas vacío"></label>
+                    <label class="admin-field"><span>Código de barras</span><input name="barcode" maxlength="32" placeholder="Se genera si lo dejas vacío"></label>
+                    <label class="admin-field"><span>Categoría</span><select name="category" data-product-category required><option value="">Selecciona categoría</option></select></label>
+                    <label class="admin-field"><span>Costo unitario (MXN)</span><input name="cost" type="number" min="0" step="0.01" placeholder="Opcional"></label>
+                    <label class="admin-field"><span>Margen de ganancia (%)</span><input name="margin" type="number" min="0" max="10000" step="0.01" placeholder="Opcional"></label>
+                    <label class="admin-field"><span>Precio de venta (MXN)</span><input name="price" type="number" min="0" step="0.01" required><small data-price-help>Captura un precio o indica costo y margen.</small></label>
+                    <label class="admin-field"><span>Existencias</span><input name="stock" type="number" min="0" step="1" value="0" required><small>Se comparte entre el punto de venta y la tienda en línea.</small></label>
+                    <label class="admin-field"><span>Stock mínimo</span><input name="min_stock" type="number" min="0" step="1" value="5" required></label>
+                    <label class="admin-field physical-description"><span>Descripción</span><textarea name="description" rows="3" maxlength="5000"></textarea></label>
+                    <label class="admin-toggle-row"><input type="checkbox" name="active" value="1" checked><span class="admin-toggle" aria-hidden="true"></span><span><strong>Producto disponible</strong><small>Visible en tienda en línea y caja física.</small></span></label>
+                    <div class="admin-form-actions"><button class="admin-button" type="submit">Guardar producto</button><button class="admin-button admin-button-light" type="reset" data-reset-product hidden>Cancelar edición</button></div>
+                </form>
+            </section>
+            <section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">INVENTARIO</span><h2>Productos registrados</h2></div><input class="physical-filter" type="search" placeholder="Buscar producto o código" data-product-search></div><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Producto</th><th>Código</th><th>Precio</th><th>Existencia</th><th>Mínimo</th><th></th></tr></thead><tbody data-products><tr><td colspan="6">No hay productos registrados.</td></tr></tbody></table></div></section>
+        </section>
+
+        <section class="physical-section" id="section-pedidos" data-panel="pedidos"><section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">CUMPLIMIENTO DE PEDIDOS</span><h2>Empaque, envío y guías</h2><p>Actualiza el avance del pedido y guarda la guía de la paquetería para que el cliente pueda rastrearlo.</p></div><select class="physical-filter" data-order-filter><option value="pendientes">Pendientes</option><option value="todos">Todos</option><option value="envio">Envío a domicilio</option><option value="recoger">Recoger en tienda</option></select></div><div class="physical-order-list" data-orders><div class="admin-empty-state"><div><strong>No hay pedidos registrados.</strong><p>Los pedidos de la tienda en línea aparecerán aquí.</p></div></div></div></section></section>
+
+        <section class="physical-section" id="section-comentarios" data-panel="comentarios"><section class="admin-panel"><div class="admin-panel-heading"><div><span class="admin-section-kicker">ATENCIÓN A CLIENTES</span><h2>Buzón de clientes</h2><p>Quejas, dudas, sugerencias y preguntas recibidas desde la tienda en línea. El administrador de tienda ve estos mismos mensajes.</p></div><button class="admin-button admin-button-light" type="button" data-refresh-comments>Actualizar</button></div><div class="physical-question-list" data-comments><div class="admin-empty-state"><div><strong>No hay mensajes registrados.</strong><p>Los mensajes enviados desde la tienda en línea aparecerán aquí.</p></div></div></div></section></section>
+    </div></main>
+</div>
+<dialog class="physical-receipt" data-receipt><div data-receipt-content></div><div class="admin-form-actions"><button class="admin-button admin-button-light" type="button" data-close-receipt>Cerrar</button><button class="admin-button" type="button" data-print-receipt>Imprimir ticket</button></div></dialog>
+</body>
+</html>

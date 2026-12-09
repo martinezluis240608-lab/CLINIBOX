@@ -132,6 +132,12 @@
             });
             applyChrome(data);
             setText('[data-product-count]', data.products.length);
+            const categoryField = document.querySelector('[data-product-category]');
+            const currentCategory = categoryField.value;
+            categoryField.innerHTML = '<option value="">Selecciona categoría</option>' + (data.categories || []).map(category =>
+                `<option value="${String(category).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]))}">${String(category).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]))}</option>`
+            ).join('');
+            categoryField.value = currentCategory;
             if (data.products.length === 0) {
                 renderEmptyRow(rows, 7, 'No encontramos productos', 'Prueba con otro término o registra un nuevo producto.');
             } else {
@@ -167,20 +173,36 @@
             const editing = data.editing;
             if (editing) {
                 const form = document.querySelector('#product-form form');
-                for (const field of ['id', 'nombre', 'sku', 'categoria', 'precio', 'stock_minimo', 'descripcion']) {
+                for (const field of ['id', 'nombre', 'sku', 'codigo_barras', 'categoria', 'costo', 'margen_porcentaje', 'precio', 'stock', 'stock_minimo', 'descripcion']) {
                     form.elements.namedItem(field).value = editing[field] ?? '';
                 }
                 form.elements.namedItem('activo').checked = Number(editing.activo) === 1;
-                document.querySelector('[data-initial-stock-field]').hidden = true;
-                form.elements.namedItem('stock_inicial').disabled = true;
                 document.querySelector('[data-product-kicker]').textContent = 'ACTUALIZACIÓN DEL CATÁLOGO';
                 document.querySelector('[data-product-form-title]').textContent = 'Editar producto';
                 document.querySelector('[data-cancel-edit]').hidden = false;
                 form.querySelector('button[type="submit"]').firstChild.textContent = 'Guardar cambios ';
+                updateProductSalePrice(form);
             }
         } catch (error) {
             renderEmptyRow(rows, 7, 'No se pudo cargar el catálogo', 'Recarga la página o verifica tu conexión y acceso.');
             showFeedback(error.message);
+        }
+    };
+
+    const updateProductSalePrice = (form) => {
+        const cost = form.elements.namedItem('costo').value;
+        const margin = form.elements.namedItem('margen_porcentaje').value;
+        const price = form.elements.namedItem('precio');
+        const help = document.querySelector('[data-price-help]');
+        if (cost !== '' && margin !== '' && Number.isFinite(Number(cost)) && Number.isFinite(Number(margin))) {
+            price.value = (Number(cost) * (1 + Number(margin) / 100)).toFixed(2);
+            price.readOnly = true;
+            help.textContent = 'Calculado automáticamente con costo y margen.';
+        } else {
+            price.readOnly = false;
+            help.textContent = (cost === '') !== (margin === '')
+                ? 'Completa costo y margen, o deja ambos vacíos para capturar el precio.'
+                : 'Captura un precio o indica costo y margen.';
         }
     };
 
@@ -334,7 +356,17 @@
     };
 
     if (page === 'summary') renderDashboard();
-    if (page === 'products') renderProducts();
+    if (page === 'products') {
+        renderProducts();
+        const form = document.querySelector('#product-form form');
+        form.addEventListener('input', event => {
+            if (['costo', 'margen_porcentaje'].includes(event.target.name)) updateProductSalePrice(form);
+        });
+        form.addEventListener('reset', () => setTimeout(() => {
+            form.elements.namedItem('precio').readOnly = false;
+            document.querySelector('[data-price-help]').textContent = 'Captura un precio o indica costo y margen.';
+        }, 0));
+    }
     if (page === 'inventory') renderInventory();
     if (page === 'administrators') renderAdministrators();
     if (page === 'setup') renderSetup();

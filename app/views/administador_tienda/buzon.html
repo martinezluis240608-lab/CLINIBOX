@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+{{>head}}
+<body class="admin-body" data-admin-page="buzon">
+<div class="admin-shell">
+    {{>sidebar}}
+    <main class="admin-main"><div class="admin-content">
+        {{>topbar}}
+        <header class="admin-page-heading"><div><h1>Buzón de clientes</h1><p class="admin-page-description">Quejas, dudas, sugerencias y preguntas recibidas desde la tienda en línea. Esta bandeja también está disponible en el punto de venta.</p></div></header>
+        {{>feedback}}
+        <section class="admin-panel">
+            <div class="admin-panel-heading"><div><h2>Mensajes recibidos</h2><p>Los mensajes nuevos quedan visibles para ambos equipos.</p></div></div>
+            <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Tipo</th><th>Fecha</th><th>Cliente</th><th>Asunto</th><th>Mensaje</th></tr></thead><tbody>{{>rows}}</tbody></table></div>
+        </section>
+    </div></main>
+</div>
+</body>
+</html>

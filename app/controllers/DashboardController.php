@@ -17,7 +17,7 @@ class DashboardController extends Controller
         }
 
         if ($role === 'farmacia') {
-            $this->redirect('/farmacia');
+            $this->redirect('/tienda-fisica');
         }
 
         $this->view('dashboard/index', [

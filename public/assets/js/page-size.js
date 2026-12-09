@@ -1,7 +1,8 @@
 (() => {
     const root = document.documentElement;
     const storageKey = 'clinibox:profile-scale';
-    const minimum = 65;
+    const defaultVersionKey = 'clinibox:scale-default-110';
+    const minimum = 90;
     const maximum = 150;
     let size = 100;
 
@@ -35,11 +36,16 @@
         output.value = `Tamaño actual: ${size}%`;
     };
 
-    let initial = 100;
+    let initial = 110;
     try {
         const shared = Number(localStorage.getItem(storageKey));
-        const previousStore = Number(localStorage.getItem('cliniboxStoreZoomV3')) * 100;
-        initial = shared || previousStore || 100;
+        const defaultVersionApplied = localStorage.getItem(defaultVersionKey) === '1';
+        initial = defaultVersionApplied
+            ? (Number.isFinite(shared) && shared >= minimum ? shared : 110)
+            : Math.max(110, Number.isFinite(shared) ? shared : 110);
+        localStorage.setItem(storageKey, String(initial));
+        localStorage.setItem(defaultVersionKey, '1');
+        localStorage.removeItem('cliniboxStoreZoomV3');
     } catch {
         // El control se puede usar aunque el navegador bloquee el almacenamiento.
     }
@@ -48,7 +54,7 @@
     menu.addEventListener('click', (event) => {
         const button = event.target.closest('button[data-size]');
         if (!button) return;
-        apply({ down: size - 10, up: size + 10, reset: 100 }[button.dataset.size]);
+        apply({ down: size - 10, up: size + 10, reset: 110 }[button.dataset.size]);
         if (button.disabled) summary.focus();
         try {
             localStorage.setItem(storageKey, String(size));

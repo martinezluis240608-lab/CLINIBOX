@@ -14,13 +14,13 @@ class AdminController extends Controller
 {
     public function index(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->adminView('index', 'Panel de control', 'Resumen', 'summary');
     }
 
     public function summary(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $products = new Product();
 
         $this->respondJson([
@@ -35,19 +35,20 @@ class AdminController extends Controller
 
     public function products(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->adminView('productos', 'Productos', 'Productos', 'products');
     }
 
     public function productsData(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $products = new Product();
         $search = isset($_GET['buscar']) && is_string($_GET['buscar']) ? trim($_GET['buscar']) : '';
         $editingId = filter_var($_GET['editar'] ?? null, FILTER_VALIDATE_INT);
 
         $this->respondJson([
             'products' => $products->allWithStock($search),
+            'categories' => $products->categories(),
             'editing' => $editingId !== false && $editingId > 0 ? $products->find($editingId) : null,
             'csrfToken' => $this->csrfToken(),
             'adminName' => \auth_user()['name'] ?? 'Administrador',
@@ -58,55 +59,75 @@ class AdminController extends Controller
 
     public function saveProduct(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->verifyCsrfToken();
 
         $id = filter_var($_POST['id'] ?? '0', FILTER_VALIDATE_INT);
         $name = $this->postString('nombre');
         $sku = $this->postString('sku');
+        $barcode = $this->postString('codigo_barras');
         $category = $this->postString('categoria');
         $description = $this->postString('descripcion');
         $price = filter_var($_POST['precio'] ?? null, FILTER_VALIDATE_FLOAT);
+        $costRaw = trim((string) ($_POST['costo'] ?? ''));
+        $marginRaw = trim((string) ($_POST['margen_porcentaje'] ?? ''));
+        $cost = $costRaw === '' ? null : filter_var($costRaw, FILTER_VALIDATE_FLOAT);
+        $margin = $marginRaw === '' ? null : filter_var($marginRaw, FILTER_VALIDATE_FLOAT);
+        $stock = filter_var($_POST['stock'] ?? null, FILTER_VALIDATE_INT);
         $minimumStock = filter_var($_POST['stock_minimo'] ?? null, FILTER_VALIDATE_INT);
-        $initialStock = filter_var($_POST['stock_inicial'] ?? '0', FILTER_VALIDATE_INT);
         $isActive = isset($_POST['activo']) ? 1 : 0;
+        $model = new Product();
+        $validCategory = in_array($category, $model->categories(), true);
+        if ($cost !== null && $cost !== false && $margin !== null && $margin !== false) {
+            $price = round((float) $cost * (1 + (float) $margin / 100), 2);
+        }
 
         if (
             $id === false || $id < 0 || $name === '' || strlen($name) > 160 ||
-            $sku === '' || strlen($sku) > 60 || $category === '' || strlen($category) > 120 ||
-            $price === false || $price < 0 || $minimumStock === false || $minimumStock < 0 ||
-            $initialStock === false || $initialStock < 0 || ($id > 0 && $initialStock !== 0)
+            ($sku !== '' && !preg_match('/^[A-Za-z0-9-]{2,60}$/D', $sku)) ||
+            ($barcode !== '' && !preg_match('/^[A-Za-z0-9-]{6,32}$/D', $barcode)) ||
+            !$validCategory || strlen($category) > 120 || $price === false || $price < 0 ||
+            ($costRaw !== '' && ($cost === false || $cost < 0)) ||
+            ($marginRaw !== '' && ($margin === false || $margin < 0 || $margin > 10000)) ||
+            (($costRaw === '') !== ($marginRaw === '')) ||
+            $stock === false || $stock < 0 || $minimumStock === false || $minimumStock < 0
         ) {
-            \set_flash('error', 'Revisa los datos: nombre, SKU, categoría, precio y existencias deben ser válidos.');
+            \set_flash('error', 'Revisa el nombre, categoría, costo, margen, precio, existencias y códigos del producto.');
             $this->redirect('/admin/productos');
         }
 
         $product = [
             'id' => $id,
-            'sku' => $sku,
+            'sku' => $sku !== '' ? $sku : null,
+            'codigo_barras' => $barcode !== '' ? $barcode : null,
             'nombre' => $name,
             'categoria' => $category,
             'descripcion' => $description,
+            'costo' => $cost,
+            'margen_porcentaje' => $margin,
             'precio' => $price,
             'stock_minimo' => $minimumStock,
             'activo' => $isActive,
         ];
-        $model = new Product();
-
         try {
             if ($id > 0) {
-                if (!$model->find($id)) {
+                $existingProduct = $model->find($id);
+                if (!$existingProduct) {
                     \set_flash('error', 'El producto que intentas editar ya no existe.');
                     $this->redirect('/admin/productos');
                 }
 
-                $model->save($product);
+                // Empty optional codes mean "keep the existing code" while editing.
+                $product['sku'] = $product['sku'] ?? $existingProduct['sku'];
+                $product['codigo_barras'] = $product['codigo_barras'] ?? $existingProduct['codigo_barras'];
+
+                $model->save($product, $stock, (int) \auth_user()['id']);
             } else {
-                $model->createWithStock($product, $initialStock, (int) \auth_user()['id']);
+                $model->createWithStock($product, $stock, (int) \auth_user()['id']);
             }
         } catch (PDOException $exception) {
             if ($exception->getCode() === '23000') {
-                \set_flash('error', 'Ese SKU ya está asignado a otro producto.');
+                \set_flash('error', 'El SKU o código de barras ya está asignado a otro producto.');
                 $this->redirect('/admin/productos');
             }
 
@@ -119,7 +140,7 @@ class AdminController extends Controller
 
     public function inventory(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->adminView('inventario', 'Inventario', 'Inventario', 'inventory');
     }
 
@@ -194,7 +215,7 @@ class AdminController extends Controller
 
     public function inventoryData(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $products = new Product();
         $allProducts = $products->allWithStock();
         $totalUnits = array_sum(array_map(static function (array $product): int {
@@ -221,7 +242,7 @@ class AdminController extends Controller
 
     public function adjustStock(): void
     {
-        $this->requireRole(['admin']);
+        $this->requireRole(['admin_tienda']);
         $this->verifyCsrfToken();
 
         $productId = filter_var($_POST['producto_id'] ?? null, FILTER_VALIDATE_INT);
@@ -352,21 +373,38 @@ class AdminController extends Controller
         } else {
             $navigation = array_fill_keys(
                 ['summaryActive', 'productsActive', 'inventoryActive', 'patientsActive', 'administratorsActive',
-                 'ventasActive', 'clientesActive', 'reportesActive', 'comprasgastosActive',
+                 'ventasActive', 'clientesActive', 'buzonActive', 'reportesActive', 'comprasgastosActive',
                  'facturacionActive', 'empleadosiaActive'],
                 ''
             );
             $navigation[$section . 'Active'] = ' class="active" aria-current="page"';
             $adminName = \auth_user()['name'] ?? 'Administrador';
+            $roleNavigation = [
+                'patientsLink' => '',
+                'administratorsLink' => '',
+            ];
+            if (\auth_role() === 'admin') {
+                $roleNavigation['patientsLink'] = $this->renderHtml($directory . 'pacientes-link', [], [
+                    'patientsActive' => $navigation['patientsActive'],
+                ]);
+                $roleNavigation['administratorsLink'] = $this->renderHtml($directory . 'administradores-link', [], [
+                    'administratorsActive' => $navigation['administratorsActive'],
+                ]);
+            }
             $fragments['sidebar'] = $this->renderHtml($directory . 'sidebar', [
                 'adminName' => $adminName,
                 'adminInitial' => mb_substr((string) $adminName, 0, 1, 'UTF-8'),
                 'csrfToken' => $this->csrfToken(),
                 'logoutUrl' => \url('/logout'),
-            ], $navigation);
+            ], $roleNavigation + $navigation);
             $fragments['topbar'] = $this->renderHtml($directory . 'topbar', ['breadcrumb' => $breadcrumb]);
         }
 
+        if (!array_key_exists('adminAccessCard', $fragments)) {
+            $fragments['adminAccessCard'] = \auth_role() === 'admin'
+                ? $this->renderHtml($directory . 'admin-access-card')
+                : '';
+        }
         echo $this->renderHtml($directory . $page, $data, $fragments);
     }
 

@@ -57,7 +57,7 @@ class FarmaciaController extends Controller
             }
 
             $action = (string) ($payload['action'] ?? '');
-            if ($action !== 'online_order' && !$this->isStaff()) {
+            if (!in_array($action, ['online_order', 'customer_question', 'mailbox_message'], true) && !$this->isStaff()) {
                 $this->json(['error' => 'Inicia sesión como personal de farmacia para continuar.'], 401);
                 return;
             }
@@ -100,6 +100,10 @@ class FarmaciaController extends Controller
                     'sale' => $pharmacy->createSale($payload, $userId),
                     'save_product' => $pharmacy->saveProduct($payload, $userId),
                     'update_order' => $pharmacy->updateOrder($payload, $userId),
+                    'customer_question' => $pharmacy->createQuestion($payload),
+                    'mailbox_message' => $pharmacy->createMailboxMessage($payload),
+                    'answer_question' => $pharmacy->answerQuestion($payload, $userId),
+                    'create_invoice' => $pharmacy->createInvoice($payload, $userId),
                     default => null,
                 };
                 if ($result === null) {
@@ -118,12 +122,12 @@ class FarmaciaController extends Controller
     private function getApi(): void
     {
         $resource = (string) ($_GET['resource'] ?? 'products');
-        if (!in_array($resource, ['tracking', 'products', 'staff', 'orders', 'sales'], true)) {
+        if (!in_array($resource, ['tracking', 'products', 'staff_products', 'staff', 'orders', 'sales', 'questions', 'comments', 'invoices', 'reports'], true)) {
             $this->json(['error' => 'Recurso no reconocido.'], 404);
             return;
         }
 
-        if (!in_array($resource, ['tracking', 'products'], true) && !$this->isStaff()) {
+        if (in_array($resource, ['staff_products', 'staff', 'orders', 'sales', 'comments', 'invoices', 'reports'], true) && !$this->isStaff()) {
             $this->json(['error' => 'Inicia sesión para consultar esta información.'], 401);
             return;
         }
@@ -148,6 +152,14 @@ class FarmaciaController extends Controller
             return;
         }
 
+        if ($resource === 'staff_products') {
+            $this->json([
+                'products' => $pharmacy->managementProducts(),
+                'categories' => (new \App\Models\Product())->categories(),
+            ]);
+            return;
+        }
+
         if ($resource === 'staff') {
             $staff = \auth_user() ?? [];
             $this->json([
@@ -163,6 +175,33 @@ class FarmaciaController extends Controller
         }
         if ($resource === 'sales') {
             $this->json(['sales' => $pharmacy->sales()]);
+            return;
+        }
+        if ($resource === 'comments') {
+            $this->json(['comments' => $pharmacy->questions(null, true)]);
+            return;
+        }
+        if ($resource === 'invoices') {
+            $this->json(['invoices' => $pharmacy->invoices()]);
+            return;
+        }
+        if ($resource === 'reports') {
+            $from = is_string($_GET['from'] ?? null) ? $_GET['from'] : gmdate('Y-m-01');
+            $to = is_string($_GET['to'] ?? null) ? $_GET['to'] : gmdate('Y-m-d');
+            try {
+                $this->json(['report' => $pharmacy->salesReport($from, $to)]);
+            } catch (\DomainException $error) {
+                $this->json(['error' => $error->getMessage()], 422);
+            }
+            return;
+        }
+        if ($resource === 'questions') {
+            $productId = filter_var($_GET['product_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($productId === false || $productId < 1) {
+                $this->json(['error' => 'Selecciona un producto para consultar sus dudas.'], 422);
+                return;
+            }
+            $this->json(['questions' => $pharmacy->questions($productId)]);
             return;
         }
 

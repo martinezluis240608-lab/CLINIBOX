@@ -242,7 +242,7 @@ class AuthController extends Controller
         $role = strtolower(trim($role));
         $aliases = ['doctor' => 'medico', 'patient' => 'paciente', 'administrador' => 'admin'];
         $role = $aliases[$role] ?? $role;
-        return in_array($role, ['paciente', 'medico', 'farmacia', 'admin'], true) ? $role : null;
+        return in_array($role, ['paciente', 'medico', 'farmacia', 'admin', 'admin_tienda'], true) ? $role : null;
     }
 
     private function destinationFor(string $role): string
@@ -250,8 +250,9 @@ class AuthController extends Controller
         return match ($role) {
             'paciente' => '/paciente/inicio',
             'medico' => '/medico/pacientes',
-            'farmacia' => '/farmacia',
+            'farmacia' => '/tienda-fisica',
             'admin' => '/admin',
+            'admin_tienda' => '/admin/ventas',
             default => '/login',
         };
     }

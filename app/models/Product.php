@@ -9,6 +9,29 @@ class Product extends Model
 {
     protected string $table = 'productos';
 
+    public const DEFAULT_CATEGORIES = [
+        'Medicamentos', 'Higiene personal', 'Cuidado de la piel', 'Vitaminas y suplementos',
+        'Primeros auxilios', 'Equipos médicos', 'Accesorios',
+    ];
+
+    public function categories(): array
+    {
+        $registered = $this->db->query(
+            "SELECT DISTINCT TRIM(categoria) AS categoria FROM productos WHERE TRIM(categoria) <> ''"
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        $categories = [];
+        foreach ([...$registered, ...self::DEFAULT_CATEGORIES] as $category) {
+            $key = mb_strtolower(trim((string) $category), 'UTF-8');
+            if ($key !== '' && !isset($categories[$key])) {
+                $categories[$key] = trim((string) $category);
+            }
+        }
+        $categories = array_values($categories);
+        sort($categories, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $categories;
+    }
+
     public function summary(): array
     {
         $statement = $this->db->query(
@@ -24,7 +47,8 @@ class Product extends Model
     public function allWithStock(string $search = ''): array
     {
         $statement = $this->db->prepare(
-            'SELECT id, sku, nombre, categoria, precio, stock, stock_minimo, activo
+            'SELECT id, sku, codigo_barras, nombre, categoria, descripcion, costo, margen_porcentaje,
+                    precio, stock, stock_minimo, activo
              FROM productos
              WHERE (:search = "" OR nombre LIKE :name_pattern OR sku LIKE :sku_pattern OR categoria LIKE :category_pattern)
              ORDER BY nombre'
@@ -67,24 +91,38 @@ class Product extends Model
         return $statement->fetchAll();
     }
 
-    public function save(array $product): void
+    public function save(array $product, int $stock, int $userId): void
     {
-        $statement = $this->db->prepare(
-            'UPDATE productos
-             SET sku = :sku, nombre = :nombre, categoria = :categoria, descripcion = :descripcion,
-                 precio = :precio, stock_minimo = :stock_minimo, activo = :activo
-             WHERE id = :id'
-        );
-        $statement->execute([
-            'id' => $product['id'],
-            'sku' => $product['sku'],
-            'nombre' => $product['nombre'],
-            'categoria' => $product['categoria'],
-            'descripcion' => $product['descripcion'],
-            'precio' => $product['precio'],
-            'stock_minimo' => $product['stock_minimo'],
-            'activo' => $product['activo'],
-        ]);
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->prepare('SELECT stock FROM productos WHERE id = :id FOR UPDATE');
+            $lock->execute(['id' => $product['id']]);
+            $currentStock = $lock->fetchColumn();
+            if ($currentStock === false) {
+                throw new DomainException('El producto que intentas editar ya no existe.');
+            }
+            $statement = $this->db->prepare(
+                'UPDATE productos SET sku = :sku, codigo_barras = :barcode, nombre = :nombre,
+                    categoria = :categoria, descripcion = :descripcion, costo = :cost,
+                    margen_porcentaje = :margin, precio = :precio, stock = :stock,
+                    stock_minimo = :stock_minimo, activo = :activo WHERE id = :id'
+            );
+            $statement->execute([
+                'id' => $product['id'], 'sku' => $product['sku'], 'barcode' => $product['codigo_barras'],
+                'nombre' => $product['nombre'], 'categoria' => $product['categoria'],
+                'descripcion' => $product['descripcion'], 'cost' => $product['costo'],
+                'margin' => $product['margen_porcentaje'], 'precio' => $product['precio'],
+                'stock' => $stock, 'stock_minimo' => $product['stock_minimo'], 'activo' => $product['activo'],
+            ]);
+            $delta = $stock - (int) $currentStock;
+            if ($delta !== 0) {
+                $this->recordMovement((int) $product['id'], $delta, 'ajuste', 'Ajuste desde administrador de tienda', $userId);
+            }
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $exception;
+        }
     }
 
     public function createWithStock(array $product, int $initialStock, int $userId): void
@@ -93,14 +131,16 @@ class Product extends Model
 
         try {
             $statement = $this->db->prepare(
-                'INSERT INTO productos (sku, nombre, categoria, descripcion, precio, stock, stock_minimo, activo)
-                 VALUES (:sku, :nombre, :categoria, :descripcion, :precio, :stock, :stock_minimo, :activo)'
+                'INSERT INTO productos (sku, codigo_barras, nombre, categoria, descripcion, costo, margen_porcentaje,
+                    precio, stock, stock_minimo, activo)
+                 VALUES (:sku, :barcode, :nombre, :categoria, :descripcion, :cost, :margin, :precio, :stock, :stock_minimo, :activo)'
             );
             $statement->execute([
-                'sku' => $product['sku'],
+                'sku' => $product['sku'], 'barcode' => $product['codigo_barras'],
                 'nombre' => $product['nombre'],
                 'categoria' => $product['categoria'],
                 'descripcion' => $product['descripcion'],
+                'cost' => $product['costo'], 'margin' => $product['margen_porcentaje'],
                 'precio' => $product['precio'],
                 'stock' => $initialStock,
                 'stock_minimo' => $product['stock_minimo'],
@@ -108,10 +148,13 @@ class Product extends Model
             ]);
 
             $productId = (int) $this->db->lastInsertId();
-
-            $barcode = $this->generateBarcode($productId);
-            $barcodeStatement = $this->db->prepare('UPDATE productos SET codigo_barras = :barcode WHERE id = :id');
-            $barcodeStatement->execute(['barcode' => $barcode, 'id' => $productId]);
+            $generated = [];
+            if (empty($product['sku'])) $generated['sku'] = 'CLB-' . str_pad((string) $productId, 6, '0', STR_PAD_LEFT);
+            if (empty($product['codigo_barras'])) $generated['codigo_barras'] = $this->generateBarcode($productId);
+            if ($generated) {
+                $setCodes = $this->db->prepare('UPDATE productos SET sku = COALESCE(:sku, sku), codigo_barras = COALESCE(:barcode, codigo_barras) WHERE id = :id');
+                $setCodes->execute(['sku' => $generated['sku'] ?? null, 'barcode' => $generated['codigo_barras'] ?? null, 'id' => $productId]);
+            }
 
             if ($initialStock > 0) {
                 $this->recordMovement($productId, $initialStock, 'entrada', 'Stock inicial', $userId);

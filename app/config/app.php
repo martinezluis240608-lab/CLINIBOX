@@ -15,6 +15,7 @@ return [
         'medico' => 'Medico',
         'paciente' => 'Paciente',
         'admin' => 'Administrador',
+        'admin_tienda' => 'Administrador de tienda',
         'farmacia' => 'Farmacia',
     ],
 ];

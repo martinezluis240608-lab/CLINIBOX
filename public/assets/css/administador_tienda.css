@@ -317,3 +317,61 @@
     body[data-admin-page="comprobante"] .admin-content { width: 100%; max-width: none; padding: 0; }
     body[data-admin-page="comprobante"] .admin-panel { box-shadow: none; }
 }
+
+/* Escala de lectura normalizada para el panel administrativo y sus formularios. */
+.admin-body { font-size: 16px; line-height: 1.5; }
+.admin-nav { gap: 7px; }
+.admin-nav a, .admin-nav-item, .admin-store-link { min-height: 48px; font-size: 15px; line-height: 1.35; }
+.admin-nav-caption, .admin-nav-group-label { font-size: 11px; }
+.admin-brand-copy strong { font-size: 20px; }
+.admin-brand-copy small { font-size: 11px; }
+.admin-profile-copy strong { font-size: 13px; }
+.admin-profile-copy small { font-size: 12px; }
+.admin-topbar { min-height: 72px; }
+.admin-breadcrumb, .admin-topbar-actions, .admin-topbar-date { font-size: 14px; }
+.admin-live-status { font-size: 13px; }
+.admin-topbar-avatar { width: 38px; height: 38px; font-size: 14px; }
+.admin-page-heading h1 { font-size: clamp(30px, 3vw, 38px); }
+.admin-page-description { font-size: 15px; }
+.admin-eyebrow, .admin-section-kicker { font-size: 11px; }
+.admin-button { min-height: 46px; padding-inline: 17px; font-size: 14px; }
+.admin-panel-heading { padding: 22px 24px 19px; }
+.admin-panel-heading h2 { font-size: 19px; }
+.admin-panel-heading p { font-size: 13px; }
+.admin-panel-heading .admin-section-kicker { font-size: 11px; }
+.admin-table th { padding: 13px 16px; font-size: 11px; letter-spacing: .06em; }
+.admin-table td, .admin-product-name { font-size: 13px; }
+.admin-code { font-size: 12px; }
+.admin-badge { font-size: 12px; }
+.admin-stock-value { font-size: 13px; }
+.admin-empty-state { min-height: 76px; font-size: 14px; }
+.admin-text-link, .admin-row-link { font-size: 13px; }
+.admin-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+.admin-form-grid > *, .admin-sale-line > * { min-width: 0; }
+.admin-field { gap: 8px; font-size: 13px; }
+.admin-field input, .admin-field select, .admin-field textarea { min-height: 46px; padding: 10px 13px; font-size: 16px; }
+.admin-field small { font-size: 12px; }
+.admin-search input, .admin-search select { min-height: 46px; font-size: 16px; }
+.admin-sale-line { grid-template-columns: minmax(0, 1fr) minmax(100px, 140px) auto; gap: 14px; }
+.admin-content, .admin-panel, .admin-table-scroll, .admin-form-grid { min-width: 0; }
+.admin-table-scroll { overflow-x: auto; }
+
+@media (max-width: 900px) {
+    .admin-nav a, .admin-nav-item { min-height: 46px; font-size: 14px; }
+    .admin-content { padding-right: 22px; padding-left: 22px; }
+    .admin-page-heading { margin-block: 26px 20px; }
+}
+
+@media (max-width: 560px) {
+    .admin-content { padding-right: 16px; padding-left: 16px; }
+    .admin-topbar { min-height: 56px; }
+    .admin-breadcrumb, .admin-topbar-actions { font-size: 12px; }
+    .admin-page-heading h1 { font-size: 30px; }
+    .admin-page-description { font-size: 14px; }
+    .admin-form-grid, .admin-user-form { grid-template-columns: minmax(0, 1fr); }
+    .admin-sale-line { grid-template-columns: minmax(0, 1fr) 96px; }
+    .admin-sale-line button { grid-column: 1 / -1; justify-self: start; }
+    .admin-form-actions { flex-wrap: wrap; gap: 10px; }
+    .admin-form-actions .admin-button { flex: 1 1 170px; }
+    .admin-table { min-width: 680px; }
+}

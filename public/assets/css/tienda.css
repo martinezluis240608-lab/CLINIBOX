@@ -800,6 +800,24 @@ a {
 
 }
 
+.store-mailbox-trigger { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.store-mailbox-trigger:hover { filter: brightness(.98); transform: translateY(-1px); }
+.store-mailbox-dialog { width: min(520px, calc(100% - 28px)); max-height: min(90vh, 780px); padding: 0; overflow: auto; border: 1px solid #d9e7ee; border-radius: 18px; background: #fff; color: #244256; box-shadow: 0 24px 80px rgba(15, 50, 71, .25); }
+.store-mailbox-dialog::backdrop { background: rgba(13, 39, 55, .56); backdrop-filter: blur(3px); }
+.store-mailbox-form { position: relative; display: grid; gap: 13px; padding: 30px; }
+.store-mailbox-close { position: absolute; top: 12px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f1f7fa; color: #466476; font-size: 24px; cursor: pointer; }
+.store-mailbox-kicker { color: #278ab8; font-size: 10px; font-weight: 800; letter-spacing: 1.1px; }
+.store-mailbox-form h2 { margin: 0; color: #183c52; font-size: 24px; }
+.store-mailbox-form > p { margin: -7px 0 2px; color: #6b8291; font-size: 13px; line-height: 1.5; }
+.store-mailbox-form label { display: grid; gap: 6px; color: #405e70; font-size: 12px; font-weight: 700; }
+.store-mailbox-form input, .store-mailbox-form select, .store-mailbox-form textarea { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #d8e3e9; border-radius: 8px; background: #fff; color: #294758; font: inherit; font-size: 14px; }
+.store-mailbox-form textarea { min-height: 110px; resize: vertical; }
+.store-mailbox-feedback { min-height: 20px; color: #567386; font-size: 13px; }
+.store-mailbox-feedback[data-state="success"] { color: #20774f; }
+.store-mailbox-feedback[data-state="error"] { color: #ad3b3b; }
+.store-mailbox-submit { min-height: 44px; border: 0; border-radius: 9px; background: #1b749d; color: #fff; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.store-mailbox-submit:disabled { opacity: .65; cursor: wait; }
+
 
 .shipping-box-icon {
 
@@ -3565,3 +3583,38 @@ body {
 
 }
 .product-barcode-meta{display:block;margin-top:5px;color:#6f8797;font:9px ui-monospace,Consolas,monospace;letter-spacing:.02em}
+
+/* En escritorio, la tienda ocupa el ancho y alto útiles de la ventana. */
+@media (min-width: 1051px) {
+    .shop-header {
+        width: calc(100% - 24px) !important;
+        max-width: none;
+    }
+
+    .shop-layout {
+        width: calc(100% - 24px);
+        max-width: none;
+        min-height: max(560px, calc(100svh - 132px));
+        grid-template-columns: minmax(250px, 17vw) minmax(0, 1fr) minmax(290px, 19vw);
+        align-items: stretch;
+    }
+
+    .shop-sidebar,
+    .shop-right,
+    .shop-main {
+        min-height: 100%;
+    }
+
+    .shop-main .offers-panel {
+        min-height: 150px;
+    }
+
+    .shop-main .popular-panel {
+        flex: 1 1 auto;
+        min-height: 300px;
+    }
+
+    .shop-right .basket-panel {
+        flex: 1 1 auto;
+    }
+}

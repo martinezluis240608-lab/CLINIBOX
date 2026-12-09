@@ -7,8 +7,8 @@
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 <link rel="stylesheet" href="/CLINIBOX/public/assets/css/profile-menu.css?v=3">
 <script src="/CLINIBOX/public/assets/js/profile-menu.js?v=3" defer></script>
-    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=5">
-    <script src="/CLINIBOX/public/assets/js/page-size.js?v=1" defer></script>
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=7">
+    <script src="/CLINIBOX/public/assets/js/page-size.js?v=3" defer></script>
 </head>
 <body>
     <main class="page-shell">

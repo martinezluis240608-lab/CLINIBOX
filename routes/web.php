@@ -4,6 +4,7 @@ use App\Controllers\AdminController;
 use App\Controllers\StoreAdminController;
 use App\Controllers\SystemController;
 use App\Controllers\FarmaciaController;
+use App\Controllers\PhysicalStoreController;
 use App\Controllers\AuthController;
 use App\Controllers\ClinicController;
 use App\Controllers\DashboardController;
@@ -57,6 +58,8 @@ return function (Router $router): void {
     $router->post('/api/clinica', [ClinicController::class, 'api']);
     $router->get('/farmacia', [FarmaciaController::class, 'index']);
     $router->get('/farmacia.html', [FarmaciaController::class, 'index']);
+    $router->get('/tienda-fisica', [PhysicalStoreController::class, 'index']);
+    $router->get('/punto-venta', [PhysicalStoreController::class, 'index']);
     $router->get('/api/farmacia', [FarmaciaController::class, 'api']);
     $router->post('/api/farmacia', [FarmaciaController::class, 'api']);
 
@@ -113,10 +116,9 @@ return function (Router $router): void {
     // Dashboard & Admin
     $router->get('/dashboard', [DashboardController::class, 'index']);
     $router->get('/admin', [AdminController::class, 'index']);
-    $router->get('/admin/ventas', [StoreAdminController::class, 'sales']);
-    $router->post('/admin/ventas', [StoreAdminController::class, 'saveSale']);
     $router->get('/admin/clientes', [StoreAdminController::class, 'clients']);
     $router->post('/admin/clientes', [StoreAdminController::class, 'saveClient']);
+    $router->get('/admin/buzon', [StoreAdminController::class, 'messages']);
     $router->get('/admin/compras-gastos', [StoreAdminController::class, 'purchasing']);
     $router->post('/admin/compras-gastos/compras', [StoreAdminController::class, 'savePurchase']);
     $router->post('/admin/compras-gastos/gastos', [StoreAdminController::class, 'saveExpense']);

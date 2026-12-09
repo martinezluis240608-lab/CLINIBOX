@@ -18,8 +18,11 @@
         'accesorios': ['Accesorios', 'Productos registrados en esta categoría.']
     };
     const aliases = {
-        'salud-bienestar': ['salud-bienestar', 'salud-y-bienestar'],
-        'salud-y-bienestar': ['salud-bienestar', 'salud-y-bienestar']
+        'cuidado-personal': ['cuidado-personal', 'higiene-personal'],
+        'dermatologia': ['dermatologia', 'cuidado-de-la-piel'],
+        'salud-bienestar': ['salud-bienestar', 'salud-y-bienestar', 'vitaminas-y-suplementos'],
+        'salud-y-bienestar': ['salud-bienestar', 'salud-y-bienestar', 'vitaminas-y-suplementos'],
+        'equipo-medico': ['equipo-medico', 'equipos-medicos']
     };
 
     const title = document.getElementById('categoryTitle');

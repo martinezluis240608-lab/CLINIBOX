@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `nombre` VARCHAR(160) NOT NULL,
   `email` VARCHAR(160) NOT NULL,
   `password` VARCHAR(255) NOT NULL,
-  `rol` ENUM('paciente','medico','farmacia','admin') NOT NULL,
+  `rol` ENUM('paciente','medico','farmacia','admin','admin_tienda') NOT NULL,
   `estado` ENUM('activo','inactivo','bloqueado') NOT NULL DEFAULT 'activo',
   `admin_activo_unico` TINYINT GENERATED ALWAYS AS (
     CASE WHEN `rol` = 'admin' AND `estado` = 'activo' THEN 1 ELSE NULL END
@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS `productos` (
   `nombre` VARCHAR(160) NOT NULL,
   `categoria` VARCHAR(120) NOT NULL,
   `descripcion` TEXT NULL,
+  `costo` DECIMAL(10,2) NULL,
+  `margen_porcentaje` DECIMAL(7,2) NULL,
   `emoji` VARCHAR(16) NOT NULL DEFAULT '💊',
   `precio` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `stock` INT UNSIGNED NOT NULL DEFAULT 0,
@@ -385,17 +387,39 @@ CREATE TABLE IF NOT EXISTS `historial_pedido` (
     ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Dudas de clientes enviadas desde las fichas públicas de productos.
+CREATE TABLE IF NOT EXISTS `preguntas_tienda` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `producto_id` BIGINT UNSIGNED NULL,
+  `categoria` ENUM('producto','queja','duda','sugerencia') NOT NULL DEFAULT 'producto',
+  `asunto` VARCHAR(160) NULL,
+  `nombre` VARCHAR(120) NOT NULL,
+  `correo` VARCHAR(160) NOT NULL,
+  `pregunta` TEXT NOT NULL,
+  `respuesta` TEXT NULL,
+  `estado` ENUM('nueva','respondida') NOT NULL DEFAULT 'nueva',
+  `respondido_por` BIGINT UNSIGNED NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `responded_at` DATETIME NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_preguntas_tienda_estado_fecha` (`estado`,`created_at`),
+  KEY `idx_preguntas_tienda_producto_fecha` (`producto_id`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `ventas` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `folio` VARCHAR(40) NOT NULL,
   `usuario_id` BIGINT UNSIGNED NOT NULL,
   `metodo_pago` VARCHAR(30) NOT NULL DEFAULT 'efectivo',
   `subtotal` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `descuento` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `canal` VARCHAR(20) NOT NULL DEFAULT 'fisica',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_ventas_folio` (`folio`),
   KEY `idx_ventas_fecha` (`created_at`),
+  KEY `idx_ventas_canal_fecha` (`canal`,`created_at`),
   KEY `idx_ventas_usuario_fecha` (`usuario_id`,`created_at`),
   CONSTRAINT `fk_ventas_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
     ON UPDATE CASCADE ON DELETE RESTRICT
@@ -416,6 +440,25 @@ CREATE TABLE IF NOT EXISTS `venta_detalles` (
     ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT `fk_venta_detalles_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`)
     ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Registro de datos de facturación solicitado para cada venta de caja.
+CREATE TABLE IF NOT EXISTS `facturas_tienda` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `folio_factura` VARCHAR(32) NULL,
+  `venta_folio` VARCHAR(40) NOT NULL,
+  `receptor_nombre` VARCHAR(160) NOT NULL,
+  `rfc` VARCHAR(13) NOT NULL,
+  `correo` VARCHAR(160) NOT NULL,
+  `codigo_postal` CHAR(5) NOT NULL,
+  `regimen_fiscal` CHAR(3) NOT NULL,
+  `uso_cfdi` CHAR(3) NOT NULL,
+  `creado_por` BIGINT UNSIGNED NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_facturas_tienda_folio` (`folio_factura`),
+  UNIQUE KEY `uq_facturas_tienda_venta` (`venta_folio`),
+  KEY `idx_facturas_tienda_fecha` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Datos de apoyo para clientes, compras y gastos del módulo de tienda.
