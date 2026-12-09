@@ -251,8 +251,8 @@ class AuthController extends Controller
             'paciente' => '/paciente/inicio',
             'medico' => '/medico/pacientes',
             'farmacia' => '/tienda-fisica',
-            'admin' => '/admin',
-            'admin_tienda' => '/admin/ventas',
+            'admin' => '/admin/administradores',
+            'admin_tienda' => '/admin',
             default => '/login',
         };
     }
