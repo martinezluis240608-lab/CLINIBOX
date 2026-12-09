@@ -47,6 +47,7 @@ Las relaciones usan claves foráneas con reglas de borrado explícitas. Los regi
 ## Módulos y persistencia actual
 
 - El inicio de sesión, las cuentas, el perfil clínico, citas, consultas, expedientes, recetas y mensajes se consultan y guardan en MySQL.
+- El apartado Agendar cita ofrece espacios de 30 minutos entre las 07:00 y las 18:00, omite el descanso de 15:00 a 16:00 y aplica la misma regla en la API.
 - El punto de venta, catálogo e inventario de farmacia, ventas, pedidos y seguimiento en línea también usan MySQL. Los pedidos públicos guardan un hash del token de seguimiento.
 - La tienda pública muestra los productos activos del catálogo compartido; si tienen stock cero aparecen como agotados y no se pueden comprar. El punto de venta solo permite cobrar existencias disponibles.
 - El catálogo inicial agrega 14 productos de referencia en `database/migrations/20261209_seed_store_catalog.sql`; las fotos son empaques reales enlazados a fichas públicas de Farmacias Guadalajara, y los precios son referencias online que pueden variar por ubicación o promoción. El stock queda en cero hasta confirmar cantidades reales en Inventario. Aplica `20261209_add_product_images.sql` antes de la carga; si ya cargaste el catálogo, aplica `20261209_fix_catalog_image_urls.sql` para corregir las fotos.
