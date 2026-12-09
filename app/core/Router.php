@@ -49,7 +49,12 @@ class Router
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
         $base = \app_base_path();
 
-        if ($base !== '' && $base !== '/' && strpos($path, $base) === 0) {
+        $baseLength = strlen($base);
+        $baseMatches = $base !== '' && $base !== '/' &&
+            strncasecmp($path, $base, $baseLength) === 0 &&
+            (strlen($path) === $baseLength || $path[$baseLength] === '/');
+
+        if ($baseMatches) {
             $path = substr($path, strlen($base));
         }
 

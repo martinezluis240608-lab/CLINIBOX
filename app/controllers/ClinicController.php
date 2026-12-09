@@ -28,7 +28,7 @@ class ClinicController extends Controller
             if ($method === 'GET' && $resource === 'doctors') {
                 $rows = Database::connection()->query(
                     "SELECT m.id, u.nombre AS name, m.especialidad AS specialty,
-                            m.consultorio AS office, m.biografia AS bio
+                            m.consultorio AS office, m.biografia AS bio, m.foto_url AS photoUrl
                      FROM medicos m JOIN usuarios u ON u.id=m.usuario_id
                      WHERE u.estado='activo' ORDER BY u.nombre"
                 )->fetchAll();
@@ -103,10 +103,21 @@ class ClinicController extends Controller
                             CONCAT('P-', LPAD(p.id, 6, '0')) AS exp
                      FROM pacientes p JOIN usuarios u ON u.id=p.usuario_id
                      WHERE u.estado='activo'
-                       AND EXISTS (SELECT 1 FROM consultas c WHERE c.paciente_id=p.id AND c.medico_id=" . $doctorId . " AND c.estado<>'cancelada')
                      ORDER BY u.nombre"
                 )->fetchAll();
                 $this->json(['patients' => $rows]);
+                return;
+
+            case 'medicine_products':
+                $this->requireRoleName($role, ['medico']);
+                $rows = $db->query(
+                    "SELECT id, codigo_barras AS barcode, nombre AS name, categoria AS category,
+                            precio AS price, stock, emoji
+                     FROM productos
+                     WHERE activo=1
+                     ORDER BY nombre"
+                )->fetchAll();
+                $this->json(['products' => $rows]);
                 return;
 
             case 'appointments':
@@ -179,7 +190,9 @@ class ClinicController extends Controller
                     $this->requireRoleName($role, ['medico', 'paciente']);
                     return;
                 }
-                $this->json(['prescriptions' => $statement->fetchAll()]);
+                $prescriptions = $statement->fetchAll();
+                $this->attachPrescriptionItems($db, $prescriptions);
+                $this->json(['prescriptions' => $prescriptions]);
                 return;
 
             case 'profile':
@@ -321,13 +334,72 @@ class ClinicController extends Controller
                 $doctorId = $this->doctorId($db, $userId);
                 $patientId = (int) ($data['patient_id'] ?? 0);
                 $this->assertEntity($db, 'pacientes', $patientId);
-                $medications = $this->requiredText($data['medications'] ?? '', 'Escribe la indicación de medicamentos.', 20000);
+                $medications = $this->optionalText($data['medications'] ?? '', 20000) ?? '';
                 $diagnosis = $this->requiredText($data['diagnosis'] ?? '', 'Indica el diagnóstico de la receta.', 255);
                 $notes = $this->optionalText($data['notes'] ?? '', 20000);
                 $status = in_array(($data['status'] ?? ''), ['activa', 'completada', 'cancelada'], true) ? $data['status'] : 'activa';
-                $statement = $db->prepare('INSERT INTO recetas (paciente_id,medico_id,diagnostico,indicaciones,estado) VALUES (:patient,:doctor,:diagnosis,:instructions,:status)');
-                $statement->execute(['patient' => $patientId, 'doctor' => $doctorId, 'diagnosis' => $diagnosis, 'instructions' => $medications . ($notes ? "\n\nIndicaciones: {$notes}" : ''), 'status' => $status]);
-                $this->json(['id' => (int) $db->lastInsertId()], 201);
+                $rawItems = $data['items'] ?? [];
+                if (!is_array($rawItems)) throw new \InvalidArgumentException('Revisa los medicamentos seleccionados.');
+                $items = [];
+                $findProduct = $db->prepare('SELECT id,nombre FROM productos WHERE id=:id AND activo=1');
+                foreach ($rawItems as $rawItem) {
+                    if (!is_array($rawItem)) throw new \InvalidArgumentException('Revisa los medicamentos seleccionados.');
+                    $productId = filter_var($rawItem['product_id'] ?? null, FILTER_VALIDATE_INT);
+                    $quantity = filter_var($rawItem['quantity'] ?? null, FILTER_VALIDATE_INT);
+                    if ($productId === false || $productId < 1 || $quantity === false || $quantity < 1 || $quantity > 999) {
+                        throw new \InvalidArgumentException('Selecciona cada producto y registra una cantidad válida.');
+                    }
+                    $findProduct->execute(['id' => $productId]);
+                    $product = $findProduct->fetch();
+                    if (!$product) throw new \InvalidArgumentException('Uno de los productos ya no está activo en el catálogo de farmacia.');
+                    $items[] = [
+                        'product_id' => (int) $product['id'],
+                        'medicine' => (string) $product['nombre'],
+                        'dose' => $this->requiredText($rawItem['dose'] ?? '', 'Indica la dosis de cada medicamento.', 120),
+                        'frequency' => $this->optionalText($rawItem['frequency'] ?? '', 120),
+                        'duration' => $this->optionalText($rawItem['duration'] ?? '', 120),
+                        'quantity' => (int) $quantity,
+                    ];
+                }
+                if ($medications === '' && !$items) {
+                    throw new \InvalidArgumentException('Busca y selecciona un medicamento o escribe las indicaciones de la receta.');
+                }
+
+                $instructions = trim($medications . ($notes ? "\n\nIndicaciones: {$notes}" : ''));
+                $db->beginTransaction();
+                try {
+                    $statement = $db->prepare('INSERT INTO recetas (paciente_id,medico_id,diagnostico,indicaciones,estado) VALUES (:patient,:doctor,:diagnosis,:instructions,:status)');
+                    $statement->execute([
+                        'patient' => $patientId,
+                        'doctor' => $doctorId,
+                        'diagnosis' => $diagnosis,
+                        'instructions' => $instructions !== '' ? $instructions : null,
+                        'status' => $status,
+                    ]);
+                    $prescriptionId = (int) $db->lastInsertId();
+                    if ($items) {
+                        $detail = $db->prepare(
+                            'INSERT INTO receta_detalles (receta_id,producto_id,medicamento,dosis,frecuencia,duracion,cantidad)
+                             VALUES (:prescription,:product,:medicine,:dose,:frequency,:duration,:quantity)'
+                        );
+                        foreach ($items as $item) {
+                            $detail->execute([
+                                'prescription' => $prescriptionId,
+                                'product' => $item['product_id'],
+                                'medicine' => $item['medicine'],
+                                'dose' => $item['dose'],
+                                'frequency' => $item['frequency'],
+                                'duration' => $item['duration'],
+                                'quantity' => (string) $item['quantity'],
+                            ]);
+                        }
+                    }
+                    $db->commit();
+                } catch (Throwable $error) {
+                    if ($db->inTransaction()) $db->rollBack();
+                    throw $error;
+                }
+                $this->json(['id' => $prescriptionId], 201);
                 return;
 
             case 'message':
@@ -476,6 +548,43 @@ class ClinicController extends Controller
         $value = trim(strip_tags($value));
         if ($value === '' || mb_strlen($value, 'UTF-8') > $max) throw new \InvalidArgumentException($message);
         return $value;
+    }
+
+    private function attachPrescriptionItems(PDO $db, array &$prescriptions): void
+    {
+        if (!$prescriptions) return;
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $prescriptions);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $statement = $db->prepare(
+            "SELECT d.receta_id,d.producto_id,d.medicamento,d.dosis,d.frecuencia,d.duracion,d.cantidad,
+                    p.nombre AS product_name,p.categoria AS category,p.codigo_barras AS barcode,
+                    p.precio AS price,p.stock,p.emoji,p.activo
+             FROM receta_detalles d LEFT JOIN productos p ON p.id=d.producto_id
+             WHERE d.receta_id IN ({$placeholders}) ORDER BY d.id"
+        );
+        $statement->execute($ids);
+        $itemsByPrescription = [];
+        foreach ($statement->fetchAll() as $item) {
+            $quantity = preg_match('/^\d+$/', (string) ($item['cantidad'] ?? '')) ? (int) $item['cantidad'] : 1;
+            $itemsByPrescription[$item['receta_id']][] = [
+                'productId' => (int) ($item['producto_id'] ?? 0),
+                'productName' => (string) ($item['product_name'] ?? $item['medicamento']),
+                'category' => (string) ($item['category'] ?? ''),
+                'barcode' => (string) ($item['barcode'] ?? ''),
+                'price' => (float) ($item['price'] ?? 0),
+                'stock' => (int) ($item['stock'] ?? 0),
+                'emoji' => (string) ($item['emoji'] ?? '💊'),
+                'active' => (int) ($item['activo'] ?? 0) === 1,
+                'dose' => (string) $item['dosis'],
+                'frequency' => (string) ($item['frecuencia'] ?? ''),
+                'duration' => (string) ($item['duracion'] ?? ''),
+                'quantity' => max(1, $quantity),
+            ];
+        }
+        foreach ($prescriptions as &$prescription) {
+            $prescription['items'] = $itemsByPrescription[$prescription['id']] ?? [];
+        }
+        unset($prescription);
     }
 
     private function optionalText(mixed $value, int $max): ?string

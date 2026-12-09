@@ -3583,7 +3583,6 @@ body {
 
 }
 .product-barcode-meta{display:block;margin-top:5px;color:#6f8797;font:9px ui-monospace,Consolas,monospace;letter-spacing:.02em}
-
 /* En escritorio, la tienda ocupa el ancho y alto útiles de la ventana. */
 @media (min-width: 1051px) {
     .shop-header {
@@ -3631,3 +3630,15 @@ body {
 .offer-name,.offer-description { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; line-height:1.4; }
 .product-information,.product-information h1,.product-information p { min-width:0; overflow-wrap:anywhere; }
 .store-out-of-stock { color:#8b5960; font-size:11px; font-weight:700; }
+.basket-prescription{display:grid;gap:8px;margin:12px 0;padding:13px;border:1px solid #d9e9f5;border-radius:12px;background:#f6fbff}
+.basket-prescription[hidden]{display:none}
+.basket-prescription h3{margin:0;color:#143d56;font-size:14px}
+.basket-prescription p{margin:0;color:#718096;font-size:10px;line-height:1.45}
+.basket-prescription label{color:#486579;font-size:10px;font-weight:700}
+.basket-prescription select{width:100%;min-height:37px;padding:8px;border:1px solid #d9e9f5;border-radius:8px;background:#fff;color:#143d56;font:11px Inter,Arial,sans-serif}
+.basket-prescription-preview{max-height:125px;overflow:auto;color:#486579;font-size:10px}
+.basket-prescription-preview ul{display:grid;gap:5px;margin:0;padding-left:18px}
+.basket-prescription-preview p{margin:0}
+.basket-prescription-feedback{color:#596f7d!important}
+.basket-prescription-button{min-height:37px;border:0;border-radius:8px;background:#278dd1;color:#fff;font:700 10px Inter,Arial,sans-serif;cursor:pointer}
+.basket-prescription-button:disabled{opacity:.55;cursor:not-allowed}

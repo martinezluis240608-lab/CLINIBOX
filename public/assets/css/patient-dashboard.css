@@ -1510,3 +1510,9 @@ body.patient-page {
     max-width: 320px;
   }
 }
+
+.rx-linked-products{margin:14px 0;padding:14px;border:1px solid #dcebf4;border-radius:12px;background:#f6fbff;color:#35576b}
+.rx-linked-products h3{margin:0 0 8px;font-size:14px}
+.rx-linked-products ul{display:grid;gap:7px;margin:0;padding-left:20px;font-size:12px;line-height:1.5}
+.rx-product-hint,.rx-buy-feedback{color:#6e8190;font-size:12px;line-height:1.5}
+.rx-buy-prescription:disabled{opacity:.55;cursor:not-allowed}

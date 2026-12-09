@@ -634,6 +634,16 @@
             </div>
 
 
+            <section id="basketPrescription" class="basket-prescription" hidden aria-labelledby="basketPrescriptionTitle">
+                <h3 id="basketPrescriptionTitle">Tu receta</h3>
+                <p>Agrega a la canasta los productos que tu médico enlazó desde el catálogo.</p>
+                <label for="basketPrescriptionSelect">Receta activa</label>
+                <select id="basketPrescriptionSelect"></select>
+                <div id="basketPrescriptionPreview" class="basket-prescription-preview"></div>
+                <p id="basketPrescriptionFeedback" class="basket-prescription-feedback" role="status" aria-live="polite"></p>
+                <button id="basketBuyPrescription" class="basket-prescription-button" type="button">Comprar receta</button>
+            </section>
+
             <div class="basket-summary">
 
                 <div>
@@ -743,7 +753,9 @@
     </form>
 </dialog>
 
-<script src="/CLINIBOX/public/assets/js/carrito.js?v=security-20261204-1"></script>
+<script src="/CLINIBOX/public/assets/js/clinic-api.js?v=1"></script>
+<script src="/CLINIBOX/public/assets/js/carrito.js?v=20261209.3"></script>
+<script src="/CLINIBOX/public/assets/js/recipe-cart.js?v=20261209.1"></script>
 <script src="/CLINIBOX/public/assets/js/favoritos.js?v=security-20261204-1"></script>
 <script src="/CLINIBOX/public/assets/js/tienda.js?v=catalog-20261209-1"></script>
 <script src="/CLINIBOX/public/assets/js/buzon-tienda.js?v=20261204.1"></script>

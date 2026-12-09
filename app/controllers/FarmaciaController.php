@@ -79,6 +79,8 @@ class FarmaciaController extends Controller
 
             $pharmacy = new Pharmacy();
             if ($action === 'online_order') {
+                $patientId = \auth_role() === 'paciente' ? (int) (\auth_user()['id'] ?? 0) : null;
+                $payload['_customer_user_id'] = $patientId ?: null;
                 $result = $pharmacy->createOnlineOrder($payload);
                 if ($result['status'] === 201) {
                     $orderId = (string) ($result['data']['order']['id'] ?? '');

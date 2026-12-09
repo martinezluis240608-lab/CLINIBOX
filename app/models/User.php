@@ -167,7 +167,10 @@ class User extends Model
         string $password,
         string $license,
         string $specialty,
-        string $phone
+        string $phone,
+        ?string $photoUrl = null,
+        string $office = '',
+        string $bio = ''
     ): int {
         $this->db->beginTransaction();
 
@@ -184,14 +187,17 @@ class User extends Model
             $userId = (int) $this->db->lastInsertId();
 
             $doctor = $this->db->prepare(
-                'INSERT INTO medicos (usuario_id, cedula_profesional, especialidad, telefono)
-                 VALUES (:usuario_id, :cedula, :especialidad, :telefono)'
+                'INSERT INTO medicos (usuario_id, cedula_profesional, especialidad, telefono, foto_url, consultorio, biografia)
+                 VALUES (:usuario_id, :cedula, :especialidad, :telefono, :foto_url, :consultorio, :biografia)'
             );
             $doctor->execute([
                 'usuario_id' => $userId,
                 'cedula' => $license,
                 'especialidad' => $specialty,
                 'telefono' => $phone !== '' ? $phone : null,
+                'foto_url' => $photoUrl,
+                'consultorio' => $office !== '' ? $office : null,
+                'biografia' => $bio !== '' ? $bio : null,
             ]);
 
             $this->db->commit();

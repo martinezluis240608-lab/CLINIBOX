@@ -375,3 +375,14 @@
     .admin-form-actions .admin-button { flex: 1 1 170px; }
     .admin-table { min-width: 680px; }
 }
+
+.doctor-admin-form .doctor-photo-field,
+.doctor-admin-form .doctor-bio-field { grid-column: 1 / -1; }
+.doctor-admin-form .doctor-photo-field input[type="file"] { padding: 8px; }
+.doctor-admin-form #doctorPhotoPreview { width: 132px; height: 132px; margin-top: 5px; border: 3px solid #e6f2f1; border-radius: 50%; object-fit: cover; }
+.doctor-admin-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #edf8f2; color: #28774e; font-size: 9px; font-weight: 700; }
+.doctor-admin-empty { padding: 24px !important; color: #8794a2 !important; text-align: center; }
+@media (max-width: 700px) {
+    .doctor-admin-form .doctor-photo-field,
+    .doctor-admin-form .doctor-bio-field { grid-column: auto; }
+}

@@ -4,11 +4,13 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\AuditLogger;
+use App\Config\Database;
 use App\Models\Product;
 use App\Models\StoreOperations;
 use App\Models\User;
 use DomainException;
 use PDOException;
+use Throwable;
 
 class AdminController extends Controller
 {
@@ -201,12 +203,6 @@ class AdminController extends Controller
         $this->redirect('/admin/pacientes');
     }
 
-    public function doctors(): void
-    {
-        $this->requireRole(['admin']);
-        $this->adminView('medicos', 'Médicos', 'Médicos', 'doctors');
-    }
-
     public function doctorsData(): void
     {
         $this->requireRole(['admin']);
@@ -217,41 +213,6 @@ class AdminController extends Controller
             'success' => \flash('success'),
             'error' => \flash('error'),
         ]);
-    }
-
-    public function createDoctor(): void
-    {
-        $this->requireRole(['admin']);
-        $this->verifyCsrfToken();
-        $name = trim(strip_tags($this->postString('nombre')));
-        $email = strtolower($this->postString('email'));
-        $password = $_POST['password'] ?? '';
-        $confirmation = $_POST['confirmar_password'] ?? '';
-        $license = $this->postString('cedula_profesional');
-        $specialty = trim(strip_tags($this->postString('especialidad')));
-        $phone = $this->postString('telefono');
-
-        if ($name === '' || mb_strlen($name, 'UTF-8') > 120 ||
-            !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160 ||
-            !is_string($password) || strlen($password) < 12 || strlen($password) > 200 ||
-            !is_string($confirmation) || $password !== $confirmation ||
-            strlen($license) > 40 || $specialty === '' || mb_strlen($specialty, 'UTF-8') > 120 || strlen($phone) > 30) {
-            \set_flash('error', 'Revisa los datos. La contraseña debe tener 12 caracteres o más y coincidir con su confirmación.');
-            $this->redirect('/admin/medicos');
-        }
-
-        try {
-            (new User())->createDoctorAccount($name, $email, $password, $license, $specialty, $phone);
-            \set_flash('success', 'La cuenta y el perfil del médico se guardaron en la base de datos.');
-        } catch (PDOException $exception) {
-            if ($exception->getCode() === '23000') {
-                \set_flash('error', 'Ese correo o cédula profesional ya está registrado.');
-            } else {
-                error_log('CliniBox admin doctor creation DB: ' . $exception->getMessage());
-                \set_flash('error', 'No se pudo guardar el médico. Revisa la conexión a la base de datos.');
-            }
-        }
-        $this->redirect('/admin/medicos');
     }
 
     public function setDoctorStatus(): void
@@ -305,6 +266,154 @@ class AdminController extends Controller
 
         \set_flash('success', 'La cuenta del paciente y su perfil se guardaron en la base de datos.');
         $this->redirect('/admin/pacientes');
+    }
+
+    public function doctors(): void
+    {
+        $this->requireRole(['admin']);
+
+        $doctors = Database::connection()->query(
+            "SELECT m.id, u.nombre AS nombre, u.email, u.estado, m.especialidad,
+                    m.telefono, m.consultorio, m.created_at
+             FROM medicos m JOIN usuarios u ON u.id=m.usuario_id
+             ORDER BY u.nombre"
+        )->fetchAll();
+        $rows = '';
+        foreach ($doctors as $doctor) {
+            $rows .= $this->renderHtml('administador_tienda/medico-fila', [
+                'name' => $doctor['nombre'],
+                'id' => (int) $doctor['id'],
+                'email' => $doctor['email'],
+                'specialty' => $doctor['especialidad'],
+                'phone' => $doctor['telefono'] ?: 'Sin teléfono',
+                'office' => $doctor['consultorio'] ?: 'Sin consultorio',
+                'status' => $doctor['estado'] === 'activo' ? 'Activo' : 'Inactivo',
+                'createdAt' => date('d/m/Y', strtotime($doctor['created_at'])),
+            ]);
+        }
+
+        $success = \flash('success') ?? '';
+        $error = \flash('error') ?? '';
+        $this->adminView('medicos', 'Médicos', 'Médicos', 'doctors', [
+            'csrfToken' => $this->csrfToken(),
+            'doctorCount' => count($doctors),
+            'success' => $success,
+            'successVisibility' => $success === '' ? 'hidden' : '',
+            'error' => $error,
+            'errorVisibility' => $error === '' ? 'hidden' : '',
+        ], [
+            'doctorRows' => $rows !== '' ? $rows : $this->renderHtml('administador_tienda/medicos-vacio'),
+        ]);
+    }
+
+    public function createDoctor(): void
+    {
+        $this->requireRole(['admin']);
+        $this->verifyCsrfToken();
+
+        $name = trim(strip_tags($this->postString('nombre')));
+        $email = strtolower($this->postString('email'));
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['confirmar_password'] ?? '';
+        $license = trim(strip_tags($this->postString('cedula_profesional')));
+        $specialty = trim(strip_tags($this->postString('especialidad')));
+        $phone = trim(strip_tags($this->postString('telefono')));
+        $office = trim(strip_tags($this->postString('consultorio')));
+        $bio = trim(strip_tags($this->postString('biografia')));
+
+        if (
+            $name === '' || mb_strlen($name, 'UTF-8') > 120 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 160 ||
+            !is_string($password) || strlen($password) < 12 || strlen($password) > 200 ||
+            !is_string($confirmation) || $password !== $confirmation ||
+            $license === '' || strlen($license) > 40 ||
+            $specialty === '' || mb_strlen($specialty, 'UTF-8') > 120 ||
+            strlen($phone) > 30 || strlen($office) > 120 || mb_strlen($bio, 'UTF-8') > 2000
+        ) {
+            \set_flash('error', 'Revisa los datos. Completa nombre, correo, cédula y especialidad; la contraseña debe tener 12 caracteres o más y coincidir con su confirmación.');
+            $this->redirect('/admin/medicos');
+        }
+
+        $photo = null;
+        try {
+            $photo = $this->storeDoctorPhoto();
+            (new User())->createDoctorAccount(
+                $name,
+                $email,
+                $password,
+                $license,
+                $specialty,
+                $phone,
+                $photo['url'] ?? null,
+                $office,
+                $bio
+            );
+        } catch (DomainException $exception) {
+            if ($photo !== null && is_file($photo['absolute'])) {
+                @unlink($photo['absolute']);
+            }
+            \set_flash('error', $exception->getMessage());
+            $this->redirect('/admin/medicos');
+        } catch (PDOException $exception) {
+            if ($photo !== null && is_file($photo['absolute'])) {
+                @unlink($photo['absolute']);
+            }
+            if ($exception->getCode() === '23000') {
+                \set_flash('error', 'Ese correo o cédula profesional ya está registrado.');
+                $this->redirect('/admin/medicos');
+            }
+            error_log('CliniBox admin doctor creation DB: ' . $exception->getMessage());
+            \set_flash('error', 'No se pudo guardar el médico. Revisa la conexión a la base de datos e inténtalo de nuevo.');
+            $this->redirect('/admin/medicos');
+        } catch (Throwable $exception) {
+            if ($photo !== null && is_file($photo['absolute'])) {
+                @unlink($photo['absolute']);
+            }
+            throw $exception;
+        }
+
+        \set_flash('success', 'La cuenta y el perfil del médico se guardaron. Ya aparece en la presentación y al agendar citas.');
+        $this->redirect('/admin/medicos');
+    }
+
+    /** Guarda fotos de perfil como imágenes verificadas y asigna un nombre aleatorio. */
+    private function storeDoctorPhoto(): ?array
+    {
+        $file = $_FILES['foto'] ?? null;
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
+            throw new DomainException('No se pudo recibir la fotografía. Intenta seleccionarla de nuevo.');
+        }
+        if ((int) ($file['size'] ?? 0) > 4 * 1024 * 1024) {
+            throw new DomainException('La fotografía debe pesar máximo 4 MB.');
+        }
+
+        $temporaryPath = (string) $file['tmp_name'];
+        $imageInfo = @getimagesize($temporaryPath);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($temporaryPath);
+        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        if (
+            $imageInfo === false || !isset($extensions[$mime]) ||
+            (int) $imageInfo[0] < 1 || (int) $imageInfo[1] < 1 ||
+            (int) $imageInfo[0] > 8000 || (int) $imageInfo[1] > 8000
+        ) {
+            throw new DomainException('El archivo debe ser una imagen JPG, PNG o WEBP válida.');
+        }
+
+        $directory = ROOT_PATH . '/public/uploads/medicos';
+        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+            throw new DomainException('No se pudo preparar la carpeta para las fotografías.');
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+        $absolutePath = $directory . '/' . $filename;
+        if (!move_uploaded_file($temporaryPath, $absolutePath)) {
+            throw new DomainException('No se pudo guardar la fotografía. Revisa los permisos de la carpeta public/uploads.');
+        }
+
+        return ['absolute' => $absolutePath, 'url' => \url('uploads/medicos/' . $filename)];
     }
 
     public function inventoryData(): void
@@ -534,8 +643,9 @@ class AdminController extends Controller
             $fragments['logo'] = trim($this->renderHtml($directory . 'logo'));
         } else {
             $navigation = array_fill_keys(
-                ['summaryActive', 'productsActive', 'inventoryActive', 'patientsActive', 'doctorsActive', 'administratorsActive',
-                 'ventasActive', 'clientesActive', 'buzonActive', 'reportesActive', 'comprasgastosActive',
+                ['summaryActive', 'productsActive', 'inventoryActive', 'patientsActive', 'administratorsActive',
+                 'doctorsActive', 'ventasActive', 'clientesActive', 'reportesActive', 'comprasgastosActive',
+                 'buzonActive',
                  'facturacionActive', 'empleadosiaActive'],
                 ''
             );

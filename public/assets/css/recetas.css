@@ -350,8 +350,17 @@
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
         overflow: hidden;
         max-height: 90vh;
+        max-height: 90dvh;
         display: flex;
         flex-direction: column;
+    }
+
+    #rxForm {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .modal-header {
@@ -361,6 +370,7 @@
         justify-content: space-between;
         align-items: center;
         background: #f8fafc;
+        flex: 0 0 auto;
     }
 
     .modal-header h3 { margin: 0; font-size: 1.15rem; color: var(--text-dark); }
@@ -372,6 +382,8 @@
         display: flex;
         flex-direction: column;
         gap: 14px;
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
     .form-group { display: flex; flex-direction: column; gap: 6px; }
@@ -399,7 +411,17 @@
         display: flex;
         justify-content: flex-end;
         gap: 10px;
+        flex: 0 0 auto;
     }
+
+    .rx-save-status {
+        flex: 1 1 auto;
+        margin-right: auto;
+        color: #b42318;
+        font-size: 0.82rem;
+    }
+
+    .rx-save-status[hidden] { display: none; }
 
     /* FORMATO DE IMPRESIÓN MÉDICA */
     .prescription-sheet {
@@ -560,3 +582,20 @@
 .dropdown-item:hover{ background:#f1f5f9; }
 .dropdown-item.danger{ color:var(--danger); }
 .dropdown-item.danger:hover{ background:var(--danger-light); }
+
+.rx-product-results{display:grid;gap:7px;margin-top:8px;max-height:220px;overflow:auto}
+.rx-product-result{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text-dark);text-align:left;cursor:pointer}
+.rx-product-result:hover{border-color:var(--primary);background:#f4fbff}
+.rx-product-result span,.rx-product-result small{display:block}
+.rx-product-result small,.rx-product-hint,.rx-selected-product>small{color:var(--text-muted);font-size:.78rem}
+.rx-product-result b{white-space:nowrap}
+.rx-selected-products{display:grid;gap:10px;margin-top:12px}
+.rx-selected-product{padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fbfd}
+.rx-selected-product-heading{display:flex;justify-content:space-between;gap:12px}
+.rx-selected-product-heading button{border:0;background:transparent;color:#b34141;font-weight:700;cursor:pointer}
+.rx-product-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}
+.rx-product-fields label{display:grid;gap:5px;font-size:.78rem}
+.rx-product-fields input{width:100%;min-width:0;padding:8px;border:1px solid var(--border);border-radius:7px}
+.rx-product-empty{margin:4px 0;color:var(--text-muted);font-size:.82rem}
+.rx-product-hint{display:block;margin-top:8px}
+@media(max-width:650px){.rx-product-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}

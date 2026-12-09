@@ -74,6 +74,8 @@ function agregarProductoAlCarrito(producto) {
     const nombre = producto.name || producto.nombre || "Producto";
     const categoria = producto.category || producto.categoria || "Producto";
     const id = String(producto.id || `${categoria}:${nombre}`);
+    const productIdValue = Number(producto.product_id || producto.productId || (/^\d+$/.test(id) ? id : 0));
+    const productId = Number.isInteger(productIdValue) && productIdValue > 0 ? productIdValue : null;
     const cantidad = Math.max(
         1,
         Number(producto.quantity || producto.cantidad || 1)
@@ -98,6 +100,7 @@ function agregarProductoAlCarrito(producto) {
         existente.emoji = producto.emoji || producto.imagen || existente.emoji || "💊";
         existente.image_url = producto.image_url || existente.image_url || '';
         existente.barcode = codigoBarras;
+        existente.product_id = productId || existente.product_id || null;
         existente.quantity = Number(existente.quantity || existente.cantidad || 0) + cantidad;
         delete existente.cantidad;
 
@@ -112,6 +115,7 @@ function agregarProductoAlCarrito(producto) {
             emoji: producto.emoji || producto.imagen || "💊",
             image_url: producto.image_url || '',
             barcode: codigoBarras,
+            product_id: productId,
             quantity: cantidad
         });
 
@@ -792,7 +796,7 @@ function continuarCompra() {
 
 }
 
-function abrirFormularioPedido() {
+async function abrirFormularioPedido() {
     let modal = document.getElementById("onlineOrderModal");
     if (!modal) {
         modal = document.createElement("dialog");
@@ -825,8 +829,36 @@ function abrirFormularioPedido() {
 
     const form = modal.querySelector("form");
     form.reset();
+    const syncDeliveryFields = () => {
+        const pickup = form.elements.delivery_type.value === "recoger";
+        modal.querySelector(".destination-label").hidden = pickup;
+        form.elements.destination.required = !pickup;
+    };
+    syncDeliveryFields();
+    let sessionEmail = "";
+    try {
+        const session = JSON.parse(localStorage.getItem("clinibox_session") || "null");
+        if (session?.email) {
+            sessionEmail = session.email;
+            form.elements.customer_email.value = session.email;
+        }
+    } catch (_) {}
     modal.querySelector(".online-order-error").textContent = "";
     modal.showModal();
+    if (typeof window.clinicApi === "function") {
+        try {
+            const response = await window.clinicApi("profile");
+            const profile = response.profile || {};
+            if (Object.prototype.hasOwnProperty.call(profile, "address")) {
+                if (!form.elements.customer_name.value) form.elements.customer_name.value = profile.name || "";
+                if (!form.elements.customer_email.value || form.elements.customer_email.value === sessionEmail) form.elements.customer_email.value = profile.email || "";
+                if (!form.elements.customer_phone.value) form.elements.customer_phone.value = profile.phone || "";
+                if (!form.elements.destination.value) form.elements.destination.value = profile.address || "";
+            }
+        } catch (_) {
+            // El formulario sigue disponible para visitantes y cuentas sin sesión.
+        }
+    }
 }
 
 async function crearPedidoEnLinea(event) {
@@ -855,6 +887,7 @@ async function crearPedidoEnLinea(event) {
                 delivery_type: deliveryType,
                 destination: deliveryType === "recoger" ? "" : data.get("destination"),
                 items: carrito.map(item => ({
+                    product_id: Number(item.product_id || 0),
                     barcode: item.barcode || window.cliniboxCart.barcodeFor(item),
                     name: item.name || item.nombre,
                     category: item.category || item.categoria,

@@ -360,6 +360,7 @@
 
     const renderDoctors = async () => {
         const rows = document.querySelector('[data-doctor-rows]');
+        if (!rows) return;
         try {
             const data = await fetchData('medicos');
             applyChrome(data);

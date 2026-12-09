@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Recetas | CliniBox</title>
-<link rel="stylesheet" href="/CLINIBOX/public/assets/css/recetas.css">
+<link rel="stylesheet" href="/CLINIBOX/public/assets/css/recetas.css?v=20261209.2">
 
 <link rel="stylesheet" href="/CLINIBOX/public/assets/css/profile-menu.css?v=3">
 <script src="/CLINIBOX/public/assets/js/profile-menu.js?v=3" defer></script>
@@ -122,8 +122,16 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="rxMeds">Medicamentos, Dosis y Duración *</label>
-                    <textarea id="rxMeds" class="form-control" rows="3" placeholder="Ej. 1. Paracetamol 500 mg: 1 tableta cada 8 horas por 5 días.&#10;2. Naproxeno 550 mg: 1 tableta cada 12 horas por 3 días." required></textarea>
+                    <label for="rxProductSearch">Buscar y seleccionar medicamento del catálogo de farmacia</label>
+                    <input id="rxProductSearch" class="form-control" type="search" autocomplete="off" placeholder="Escribe el nombre del producto…">
+                    <div id="rxProductResults" class="rx-product-results" role="listbox" aria-label="Resultados de medicamentos"></div>
+                    <div id="rxSelectedProducts" class="rx-selected-products"><p class="rx-product-empty">Todavía no has seleccionado productos.</p></div>
+                    <small class="rx-product-hint">Elige el artículo del catálogo activo de farmacia para que farmacia y el paciente identifiquen el mismo producto.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="rxMeds">Indicaciones o medicamentos adicionales en texto libre</label>
+                    <textarea id="rxMeds" class="form-control" rows="3" placeholder="Opcional: instrucciones complementarias para la receta."></textarea>
                 </div>
 
                 
@@ -134,6 +142,7 @@
                 </div>
             </div>
             <div class="modal-footer">
+                <span id="rxSaveStatus" class="rx-save-status" role="alert" hidden></span>
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
                 <button type="submit" class="btn-primary">Guardar en Historial</button>
             </div>
@@ -212,20 +221,58 @@
      RECETAS CLÍNICAS REGISTRADAS EN BASE DE DATOS
 ========================================================== -->
 <script src="/CLINIBOX/public/assets/js/clinic-api.js?v=1"></script><script>
-let prescriptions=[];let rxPatients=[];let rxDoctor={};
+let prescriptions=[];let rxPatients=[];let rxDoctor={};let rxMedicineProducts=[];let selectedRxProducts=[];
 const escRx=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const formatRxDate=value=>{const [y,m,d]=String(value||'').slice(0,10).split('-');return y?`${d}/${m}/${y}`:'—';};
 function statusRx(value){return ({activa:'Activa',completada:'Finalizada',cancelada:'Cancelada'})[value]||value;}
 function parsePrescription(row){const raw=String(row.medications||'');const split=raw.split(/\n\nIndicaciones:\s*/);return {...row,meds:split[0],notes:split.slice(1).join('\n\nIndicaciones: ')};}
-function renderPrescriptions(){const query=document.getElementById('searchRx').value.trim().toLocaleLowerCase('es-MX');const rows=prescriptions.filter(rx=>`${rx.patient} ${rx.folio} ${rx.meds} ${rx.diagnosis}`.toLocaleLowerCase('es-MX').includes(query));document.getElementById('rxCountBadge').textContent=`${rows.length} receta${rows.length===1?'':'s'}`;document.getElementById('rxTableBody').innerHTML=rows.map(rx=>`<tr><td><strong>#${escRx(rx.folio)}</strong></td><td>${escRx(rx.patient)}</td><td>${formatRxDate(rx.date)}</td><td style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escRx(rx.meds)}">${escRx(rx.meds)}</td><td>${escRx(statusRx(rx.status))}</td><td style="text-align:right"><button class="btn-action btn-view" onclick="viewPrescription(${Number(rx.id)})">Ver / Imprimir</button></td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:28px">No hay recetas registradas.</td></tr>';}
+function prescriptionSummary(rx){const linked=(rx.items||[]).map(item=>item.productName).join(', ');return [linked,rx.meds].filter(Boolean).join(' · ');}
+function renderPrescriptions(){const query=document.getElementById('searchRx').value.trim().toLocaleLowerCase('es-MX');const rows=prescriptions.filter(rx=>`${rx.patient} ${rx.folio} ${prescriptionSummary(rx)} ${rx.diagnosis}`.toLocaleLowerCase('es-MX').includes(query));document.getElementById('rxCountBadge').textContent=`${rows.length} receta${rows.length===1?'':'s'}`;document.getElementById('rxTableBody').innerHTML=rows.map(rx=>{const summary=prescriptionSummary(rx)||'—';return `<tr><td><strong>#${escRx(rx.folio)}</strong></td><td>${escRx(rx.patient)}</td><td>${formatRxDate(rx.date)}</td><td style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escRx(summary)}">${escRx(summary)}</td><td>${escRx(statusRx(rx.status))}</td><td style="text-align:right"><button class="btn-action btn-view" onclick="viewPrescription(${Number(rx.id)})">Ver / Imprimir</button></td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;padding:28px">No hay recetas registradas.</td></tr>';}
 function filterPrescriptions(){renderPrescriptions();}
-function openAddModal(){document.getElementById('rxForm').reset();document.getElementById('rxId').value='';document.getElementById('rxDate').value=new Date().toISOString().slice(0,10);document.getElementById('rxModal').classList.add('active');}
+function openAddModal(){document.getElementById('rxForm').reset();document.getElementById('rxId').value='';document.getElementById('rxDate').value=new Date().toISOString().slice(0,10);document.getElementById('rxSaveStatus').hidden=true;document.getElementById('rxSaveStatus').textContent='';selectedRxProducts=[];renderSelectedRxProducts();renderMedicineSearch();document.getElementById('rxModal').classList.add('active');}
 function closeModal(){document.getElementById('rxModal').classList.remove('active');}
-async function savePrescription(event){event.preventDefault();const payload={action:'prescription',patient_id:Number(document.getElementById('rxPatient').value),diagnosis:document.getElementById('rxDiagnosis').value.trim(),medications:document.getElementById('rxMeds').value.trim(),notes:document.getElementById('rxNotes').value.trim(),status:'activa'};try{await clinicApi('',payload);await loadPrescriptions();closeModal();}catch(error){alert(error.message);}}
-function viewPrescription(id){const rx=prescriptions.find(item=>Number(item.id)===Number(id));if(!rx)return;document.getElementById('vPatient').textContent=rx.patient;document.getElementById('vDate').textContent=formatRxDate(rx.date);document.getElementById('vFolio').textContent=`#${rx.folio}`;document.getElementById('vDiagnosis').textContent=rx.diagnosis||'—';document.getElementById('vNotes').textContent=rx.notes||'—';const meds=document.getElementById('vMeds');meds.replaceChildren(...rx.meds.split('\n').filter(Boolean).map(line=>{const row=document.createElement('div');row.textContent=line;return row;}));document.getElementById('viewModal').classList.add('active');}
+function renderMedicineSearch(){const box=document.getElementById('rxProductResults');if(!rxMedicineProducts.length){box.innerHTML='<p class="rx-product-empty">No hay productos activos en el catálogo de farmacia.</p>';return;}const term=document.getElementById('rxProductSearch').value.trim().toLocaleLowerCase('es-MX');const matches=rxMedicineProducts.filter(product=>`${product.name} ${product.category}`.toLocaleLowerCase('es-MX').includes(term)&&!selectedRxProducts.some(item=>Number(item.id)===Number(product.id))).slice(0,8);box.innerHTML=matches.length?matches.map(product=>`<button type="button" class="rx-product-result" role="option" data-product-id="${Number(product.id)}"><span><strong>${escRx(product.name)}</strong><small>${escRx(product.category)} · ${Number(product.stock)} disponibles</small></span><b>$${Number(product.price).toFixed(2)}</b></button>`).join(''):'<p class="rx-product-empty">No hay coincidencias en el catálogo.</p>';}
+function renderSelectedRxProducts(){const box=document.getElementById('rxSelectedProducts');if(!selectedRxProducts.length){box.innerHTML='<p class="rx-product-empty">Todavía no has seleccionado productos.</p>';return;}box.innerHTML=selectedRxProducts.map(product=>`<div class="rx-selected-product" data-selected-product="${Number(product.id)}"><div class="rx-selected-product-heading"><strong>${escRx(product.name)}</strong><button type="button" data-remove-product="${Number(product.id)}" aria-label="Quitar ${escRx(product.name)}">Quitar</button></div><small>${escRx(product.category)} · ${Number(product.stock)} disponibles</small><div class="rx-product-fields"><label>Dosis *<input data-rx-field="dose" maxlength="120" placeholder="Indicada por el médico" required></label><label>Frecuencia<input data-rx-field="frequency" maxlength="120" placeholder="Ej. cada 8 horas"></label><label>Duración<input data-rx-field="duration" maxlength="120" placeholder="Ej. 5 días"></label><label>Cantidad<input data-rx-field="quantity" type="number" min="1" max="999" value="1" required></label></div></div>`).join('');}
+document.getElementById('rxProductSearch').addEventListener('input',renderMedicineSearch);
+document.getElementById('rxProductResults').addEventListener('click',event=>{const button=event.target.closest('[data-product-id]');if(!button)return;const product=rxMedicineProducts.find(item=>Number(item.id)===Number(button.dataset.productId));if(!product)return;selectedRxProducts.push(product);renderSelectedRxProducts();renderMedicineSearch();});
+document.getElementById('rxSelectedProducts').addEventListener('click',event=>{const button=event.target.closest('[data-remove-product]');if(!button)return;selectedRxProducts=selectedRxProducts.filter(item=>Number(item.id)!==Number(button.dataset.removeProduct));renderSelectedRxProducts();renderMedicineSearch();});
+async function savePrescription(event){event.preventDefault();const form=event.currentTarget;const button=form.querySelector('button[type="submit"]');const status=document.getElementById('rxSaveStatus');const items=[...form.querySelectorAll('[data-selected-product]')].map(row=>({product_id:Number(row.dataset.selectedProduct),dose:row.querySelector('[data-rx-field="dose"]').value.trim(),frequency:row.querySelector('[data-rx-field="frequency"]').value.trim(),duration:row.querySelector('[data-rx-field="duration"]').value.trim(),quantity:Number(row.querySelector('[data-rx-field="quantity"]').value)}));const medications=document.getElementById('rxMeds').value.trim();if(!items.length&&!medications){status.textContent='Selecciona un medicamento del catálogo o escribe las indicaciones.';status.hidden=false;return;}const payload={action:'prescription',patient_id:Number(document.getElementById('rxPatient').value),diagnosis:document.getElementById('rxDiagnosis').value.trim(),medications,items,notes:document.getElementById('rxNotes').value.trim(),status:'activa'};button.disabled=true;button.textContent='Guardando…';status.hidden=true;try{await clinicApi('',payload);await loadPrescriptions();closeModal();}catch(error){status.textContent=error.message||'No se pudo guardar la receta.';status.hidden=false;}finally{button.disabled=false;button.textContent='Guardar en Historial';}}
+function viewPrescription(id){const rx=prescriptions.find(item=>Number(item.id)===Number(id));if(!rx)return;document.getElementById('vPatient').textContent=rx.patient;document.getElementById('vDate').textContent=formatRxDate(rx.date);document.getElementById('vFolio').textContent=`#${rx.folio}`;document.getElementById('vDiagnosis').textContent=rx.diagnosis||'—';document.getElementById('vNotes').textContent=rx.notes||'—';const meds=document.getElementById('vMeds');const lines=[...((rx.items||[]).map(item=>`${item.productName} · Dosis: ${item.dose}${item.frequency?` · ${item.frequency}`:''}${item.duration?` · ${item.duration}`:''} · Cantidad: ${item.quantity}`)),...rx.meds.split('\n').filter(Boolean)];meds.replaceChildren(...lines.map(line=>{const row=document.createElement('div');row.textContent=line;return row;}));document.getElementById('viewModal').classList.add('active');}
 function closeViewModal(){document.getElementById('viewModal').classList.remove('active');}
 async function loadPrescriptions(){const data=await clinicApi('prescriptions');prescriptions=(data.prescriptions||[]).map(parsePrescription);renderPrescriptions();}
-(async()=>{try{const [patients,profile]=await Promise.all([clinicApi('patients'),clinicApi('profile')]);rxPatients=patients.patients||[];document.getElementById('rxPatient').innerHTML='<option value="">Selecciona un paciente</option>'+rxPatients.map(p=>`<option value="${Number(p.id)}">${escRx(p.name)} · ${escRx(p.exp)}</option>`).join('');rxDoctor=profile.profile||{};document.getElementById('rxDoctorName').textContent=rxDoctor.name||'Médico';document.getElementById('rxDoctorFooter').textContent=rxDoctor.name||'Médico';document.getElementById('rxDoctorMeta').textContent=[rxDoctor.specialty,rxDoctor.license?`Cédula profesional: ${rxDoctor.license}`:''].filter(Boolean).join(' · ');await loadPrescriptions();}catch(error){document.getElementById('rxTableBody').innerHTML=`<tr><td colspan="6">${escRx(error.message)}</td></tr>`;}})();
+(async()=>{
+    try {
+        const [patientsResult, profileResult, productsResult] = await Promise.allSettled([
+            clinicApi('patients'), clinicApi('profile'), clinicApi('medicine_products')
+        ]);
+        if (patientsResult.status === 'rejected') throw patientsResult.reason;
+
+        rxPatients = patientsResult.value.patients || [];
+        const patientOptions = rxPatients.map(patient =>
+            `<option value="${Number(patient.id)}">${escRx(patient.name)} · ${escRx(patient.exp)}</option>`
+        ).join('');
+        document.getElementById('rxPatient').innerHTML = patientOptions
+            ? '<option value="">Selecciona un paciente</option>' + patientOptions
+            : '<option value="">No hay pacientes registrados activos</option>';
+
+        if (profileResult.status === 'fulfilled') {
+            rxDoctor = profileResult.value.profile || {};
+            document.getElementById('rxDoctorName').textContent = rxDoctor.name || 'Médico';
+            document.getElementById('rxDoctorFooter').textContent = rxDoctor.name || 'Médico';
+            document.getElementById('rxDoctorMeta').textContent = [rxDoctor.specialty, rxDoctor.license ? `Cédula profesional: ${rxDoctor.license}` : ''].filter(Boolean).join(' · ');
+        }
+
+        if (productsResult.status === 'fulfilled') {
+            rxMedicineProducts = productsResult.value.products || [];
+            renderMedicineSearch();
+        } else {
+            document.getElementById('rxProductResults').innerHTML = `<p class="rx-product-empty">No se pudo cargar el catálogo de farmacia: ${escRx(productsResult.reason.message)}</p>`;
+        }
+        await loadPrescriptions();
+    } catch (error) {
+        document.getElementById('rxTableBody').innerHTML = `<tr><td colspan="6">${escRx(error.message)}</td></tr>`;
+    }
+})();
 </script>
 <!-- MODAL CERRAR SESIÓN -->
 

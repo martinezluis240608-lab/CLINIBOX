@@ -696,16 +696,19 @@ class Pharmacy
             $folio = 'CB-' . gmdate('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
             $token = bin2hex(random_bytes(16));
             $shipping = $delivery === 'recoger' || $subtotal >= 500 ? 0.00 : 90.00;
+            $customerUserId = filter_var($input['_customer_user_id'] ?? null, FILTER_VALIDATE_INT);
+            $customerUserId = $customerUserId === false || $customerUserId < 1 ? null : (int) $customerUserId;
             $insert = $this->db->prepare(
                 "INSERT INTO pedidos
-                    (folio, tracking_token_hash, cliente_nombre, cliente_email, cliente_telefono,
+                    (folio, tracking_token_hash, cliente_usuario_id, cliente_nombre, cliente_email, cliente_telefono,
                      tipo_entrega, destino, estado, subtotal, envio, total)
-                 VALUES (:folio, :token_hash, :name, :email, :phone, :delivery, :destination,
+                 VALUES (:folio, :token_hash, :user_id, :name, :email, :phone, :delivery, :destination,
                          'recibido', :subtotal, :shipping, :total)"
             );
             $insert->execute([
                 'folio' => $folio,
                 'token_hash' => hash('sha256', $token),
+                'user_id' => $customerUserId,
                 'name' => $name,
                 'email' => $email,
                 'phone' => $phone ?: null,
@@ -831,14 +834,21 @@ class Pharmacy
 
     private function lockProducts(array $items): array
     {
-        $find = $this->db->prepare('SELECT id, codigo_barras, nombre, precio, stock FROM productos WHERE codigo_barras = :barcode AND activo = 1 FOR UPDATE');
+        $findById = $this->db->prepare('SELECT id, codigo_barras, nombre, precio, stock FROM productos WHERE id = :id AND activo = 1 FOR UPDATE');
+        $findByBarcode = $this->db->prepare('SELECT id, codigo_barras, nombre, precio, stock FROM productos WHERE codigo_barras = :barcode AND activo = 1 FOR UPDATE');
         $matched = [];
         $unknown = [];
         foreach ($items as $item) {
-            $find->execute(['barcode' => $item['barcode']]);
+            if (($item['product_id'] ?? 0) > 0) {
+                $findById->execute(['id' => $item['product_id']]);
+                $find = $findById;
+            } else {
+                $findByBarcode->execute(['barcode' => $item['barcode']]);
+                $find = $findByBarcode;
+            }
             $product = $find->fetch();
             if (!$product) {
-                $unknown[] = $item['barcode'];
+                $unknown[] = ($item['barcode'] ?? '') ?: ('ID ' . ($item['product_id'] ?? ''));
                 continue;
             }
             $matched[] = ['product' => $product, 'quantity' => $item['quantity']];
@@ -1128,15 +1138,18 @@ class Pharmacy
             if (!is_array($item)) {
                 continue;
             }
+            $productId = filter_var($item['product_id'] ?? null, FILTER_VALIDATE_INT);
+            $productId = $productId === false || $productId < 1 ? 0 : (int) $productId;
             $barcode = preg_replace('/\s+/', '', (string) ($item['barcode'] ?? ''));
-            if ($barcode === '' || !preg_match('/^[A-Za-z0-9-]{6,32}$/', $barcode)) {
+            if ($productId < 1 && ($barcode === '' || !preg_match('/^[A-Za-z0-9-]{6,32}$/', $barcode))) {
                 continue;
             }
             $quantity = max(1, min(999, (int) ($item['quantity'] ?? 1)));
-            if (!isset($normalised[$barcode])) {
-                $normalised[$barcode] = ['barcode' => $barcode, 'quantity' => 0];
+            $key = $productId > 0 ? 'id:' . $productId : 'barcode:' . $barcode;
+            if (!isset($normalised[$key])) {
+                $normalised[$key] = ['product_id' => $productId, 'barcode' => $barcode, 'quantity' => 0];
             }
-            $normalised[$barcode]['quantity'] += $quantity;
+            $normalised[$key]['quantity'] += $quantity;
         }
 
         return array_values($normalised);
