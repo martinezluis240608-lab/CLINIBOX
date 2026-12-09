@@ -16,6 +16,12 @@ function escapeStoreHTML(value) {
     })[character]);
 }
 
+function productPhoto(product) {
+    return product.image_url
+        ? `<img src="${escapeStoreHTML(product.image_url)}" alt="${escapeStoreHTML(product.name)}" loading="lazy">`
+        : '<span class="product-photo-placeholder">Foto no disponible</span>';
+}
+
 async function loadProductCatalog() {
     try {
         const response = await fetch(window.cliniboxUrl('/api/farmacia') + '?resource=products', { credentials: 'same-origin', cache: 'no-store' });
@@ -309,7 +315,7 @@ function renderOffers() {
 
 
                 <div class="offer-product-image">
-                    ${product.image_url ? `<img src="${escapeStoreHTML(product.image_url)}" alt="${escapeStoreHTML(product.name)}" loading="lazy">` : escapeStoreHTML(product.emoji)}
+                    ${productPhoto(product)}
 
                 </div>
 
@@ -320,7 +326,7 @@ function renderOffers() {
 
                 </h3>
 
-                <small class="product-barcode-meta">Código: ${escapeStoreHTML(product.barcode)}</small>
+                ${product.barcode ? `<small class="product-barcode-meta">Código: ${escapeStoreHTML(product.barcode)}</small>` : ''}
 
 
                 <p class="offer-description">
@@ -638,7 +644,7 @@ function renderProducts() {
 
                         </button>
 
-                        ${product.image_url ? `<img src="${escapeStoreHTML(product.image_url)}" alt="${escapeStoreHTML(product.name)}" loading="lazy">` : escapeStoreHTML(product.emoji)}
+                        ${productPhoto(product)}
 
                     </div>
 
@@ -652,7 +658,7 @@ function renderProducts() {
 
                     </div>
 
-                    <small class="product-barcode-meta">Código: ${escapeStoreHTML(product.barcode)}</small>
+                    ${product.barcode ? `<small class="product-barcode-meta">Código: ${escapeStoreHTML(product.barcode)}</small>` : ''}
 
 
                     <div class="popular-product-detail">
@@ -832,7 +838,7 @@ function renderCart() {
             row.innerHTML = `
 
                 <div class="basket-product-image">
-                    ${item.image_url ? `<img src="${escapeStoreHTML(item.image_url)}" alt="${escapeStoreHTML(item.name)}" loading="lazy">` : escapeStoreHTML(item.emoji || "💊")}
+                    ${item.image_url ? `<img src="${escapeStoreHTML(item.image_url)}" alt="${escapeStoreHTML(item.name)}" loading="lazy">` : '<span class="product-photo-placeholder">Foto pendiente</span>'}
 
                 </div>
 

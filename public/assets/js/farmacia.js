@@ -77,7 +77,7 @@ function renderProducts() {
     $("#productCountLabel").textContent = `${products.length} productos`;
     $("#productGrid").innerHTML = products.map(product => `
         <button class="product-card ${stockClass(product)}" type="button" data-add-product="${product.id}" ${product.stock <= 0 ? "disabled" : ""}>
-            <span class="product-card-top"><span class="product-emoji">${escapeHtml(product.emoji || "💊")}</span><span class="stock-tag ${stockClass(product)}">${product.stock <= 0 ? "Agotado" : `${product.stock} pzas.`}</span></span>
+            <span class="product-card-top">${product.image_url ? `<img class="product-card-photo" src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}" loading="lazy">` : '<span class="product-photo-placeholder">Foto no disponible</span>'}<span class="stock-tag ${stockClass(product)}">${product.stock <= 0 ? "Agotado" : `${product.stock} pzas.`}</span></span>
             <strong>${escapeHtml(product.name)}</strong><span class="product-category">${escapeHtml(product.category)}</span>
             <span class="product-barcode">${escapeHtml(product.barcode)}</span>
             <span class="product-card-foot"><b>${money(product.price)}</b><span class="add-symbol">＋</span></span>
@@ -94,7 +94,7 @@ function renderInventory() {
     });
     $("#inventoryCount").textContent = `${products.length} productos`;
     $("#inventoryRows").innerHTML = products.map(product => `<tr data-inventory-row="${product.id}">
-        <td><span class="inventory-name"><span class="inventory-emoji">${escapeHtml(product.emoji || "💊")}</span><span><strong>${escapeHtml(product.name)}</strong><small class="product-category">${escapeHtml(product.category)}</small></span></span></td>
+        <td><span class="inventory-name">${product.image_url ? `<img class="inventory-photo" src="${escapeHtml(product.image_url)}" alt="" loading="lazy">` : '<span class="product-photo-placeholder">Sin foto</span>'}<span><strong>${escapeHtml(product.name)}</strong><small class="product-category">${escapeHtml(product.category)}</small></span></span></td>
         <td><span class="inventory-barcode">${escapeHtml(product.barcode)}</span><br><button class="text-button" type="button" data-show-barcode="${product.id}">ver etiqueta</button></td>
         <td><input class="price-input" type="number" min="0" step=".01" aria-label="Precio de ${escapeHtml(product.name)}" value="${Number(product.price).toFixed(2)}"></td>
         <td><input class="stock-input" type="number" min="0" step="1" aria-label="Stock de ${escapeHtml(product.name)}" value="${product.stock}"></td>

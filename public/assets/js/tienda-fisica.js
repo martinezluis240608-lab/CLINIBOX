@@ -61,6 +61,7 @@
             (!state.saleCategory || normaliseCategory(product.category) === normaliseCategory(state.saleCategory)) &&
             (!query || `${product.name} ${product.barcode} ${product.category} ${product.description || ''}`.toLocaleLowerCase('es-MX').includes(query)));
         $('[data-pos-products]').innerHTML = available.length ? available.map(product => `<article class="physical-pos-product-card">
+            <img class="physical-pos-product-photo" src="${escapeHtml(product.image_url || '')}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'product-photo-placeholder',textContent:'Foto no disponible'}))">
             <span class="physical-pos-product-category">${escapeHtml(product.category || 'Sin categoría')}</span>
             <strong>${escapeHtml(product.name)}</strong>
             <small>${escapeHtml(product.barcode || 'Sin código de barras')} · ${Number(product.stock)} disponibles</small>
@@ -340,7 +341,7 @@
     function editProduct(id) {
         const product = productById(id); if (!product) return;
         const form = $('[data-product-form]');
-        Object.entries({ id: product.id, name: product.name, sku: product.sku, category: product.category, barcode: product.barcode, cost: product.cost, margin: product.margin, price: product.price, stock: product.stock, min_stock: product.min_stock, description: product.description, active: product.active }).forEach(([key,value]) => {
+        Object.entries({ id: product.id, name: product.name, sku: product.sku, category: product.category, barcode: product.barcode, cost: product.cost, margin: product.margin, price: product.price, stock: product.stock, min_stock: product.min_stock, description: product.description, image_url: product.image_url, active: product.active }).forEach(([key,value]) => {
             if (key === 'active') form.elements.active.checked = Number(value) === 1;
             else if (key === 'category') renderProductCategories(value);
             else form.elements[key].value = value ?? '';

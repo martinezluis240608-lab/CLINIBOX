@@ -105,9 +105,9 @@
             card.style.animationDelay = (index * 60) + 'ms';
             card.innerHTML = '<div class="category-product-image">' +
                 '<button class="category-favorite-button' + (isFavorite ? ' active' : '') + '" type="button" aria-label="' + (isFavorite ? 'Quitar de' : 'Agregar a') + ' favoritos" aria-pressed="' + String(Boolean(isFavorite)) + '"><i data-lucide="heart"></i></button>' +
-                (product.image_url ? '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '" loading="lazy">' : '<span>' + escapeHtml(product.emoji || '💊') + '</span>') + '</div>' +
+                (product.image_url ? '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '" loading="lazy">' : '<span class="product-photo-placeholder">Foto no disponible</span>') + '</div>' +
                 '<div class="category-product-info"><h3>' + escapeHtml(product.name) + '</h3>' +
-                '<small class="product-barcode-meta">Código: ' + escapeHtml(product.barcode || 'No registrado') + '</small>' +
+                (product.barcode ? '<small class="product-barcode-meta">Código: ' + escapeHtml(product.barcode) + '</small>' : '') +
                 '<p class="category-product-description">' + escapeHtml(product.description || 'Sin descripción registrada.') + '</p>' +
                 '<a class="category-product-view" href="' + escapeHtml(detailsUrl(product)) + '"><i data-lucide="eye"></i> Ver producto</a>' +
                 '<div class="category-price"><strong>' + money(product.price) + '</strong></div>' +

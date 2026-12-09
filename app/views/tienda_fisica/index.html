@@ -9,10 +9,10 @@
     <link rel="stylesheet" href="assets/css/administador_tienda.css?v=20261204.1">
     <link rel="stylesheet" href="assets/css/profile-menu.css?v=3">
     <link rel="stylesheet" href="/CLINIBOX/public/assets/css/clinibox.css?v=7">
-    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda-fisica.css?v=20261204.5">
+    <link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda-fisica.css?v=20261209.1">
     <script src="assets/js/profile-menu.js?v=2" defer></script>
     <script src="/CLINIBOX/public/assets/js/page-size.js?v=3" defer></script>
-    <script src="/CLINIBOX/public/assets/js/tienda-fisica.js?v=20261204.6" defer></script>
+    <script src="/CLINIBOX/public/assets/js/tienda-fisica.js?v=20261209.1" defer></script>
 </head>
 <body class="admin-body" data-admin-page="physical-store">
 <div class="admin-shell physical-store-shell">
@@ -120,6 +120,7 @@
                     <label class="admin-field"><span>Existencias</span><input name="stock" type="number" min="0" step="1" value="0" required><small>Se comparte entre el punto de venta y la tienda en línea.</small></label>
                     <label class="admin-field"><span>Stock mínimo</span><input name="min_stock" type="number" min="0" step="1" value="5" required></label>
                     <label class="admin-field physical-description"><span>Descripción</span><textarea name="description" rows="3" maxlength="5000"></textarea></label>
+                    <label class="admin-field physical-description"><span>URL de foto real</span><input name="image_url" type="url" maxlength="500" placeholder="https://..."><small>La fotografía se comparte con la tienda en línea.</small></label>
                     <label class="admin-toggle-row"><input type="checkbox" name="active" value="1" checked><span class="admin-toggle" aria-hidden="true"></span><span><strong>Producto disponible</strong><small>Visible en tienda en línea y caja física.</small></span></label>
                     <div class="admin-form-actions"><button class="admin-button" type="submit">Guardar producto</button><button class="admin-button admin-button-light" type="reset" data-reset-product hidden>Cancelar edición</button></div>
                 </form>

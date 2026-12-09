@@ -3621,6 +3621,13 @@ body {
 .offer-product-image img,
 .popular-product-image img,
 .basket-product-image img,
-.product-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.product-image img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
 .offer-cart:disabled,
 .popular-add:disabled { opacity: .45; cursor: not-allowed; }
+.product-photo-placeholder { display:grid; width:100%; min-height:64px; place-items:center; padding:8px; color:#6b8291; background:#f3f7f9; border:1px dashed #ccd9e0; border-radius:8px; font-size:11px; line-height:1.35; text-align:center; overflow-wrap:anywhere; }
+.popular-product-name,.popular-product-detail,.offer-name,.offer-description,.basket-product-info strong { min-width:0; overflow-wrap:anywhere; }
+.popular-product-name { -webkit-line-clamp:3; line-clamp:3; min-height:45px; }
+.popular-product-detail { -webkit-line-clamp:3; line-clamp:3; min-height:36px; }
+.offer-name,.offer-description { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; line-height:1.4; }
+.product-information,.product-information h1,.product-information p { min-width:0; overflow-wrap:anywhere; }
+.store-out-of-stock { color:#8b5960; font-size:11px; font-weight:700; }

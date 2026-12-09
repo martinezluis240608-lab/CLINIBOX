@@ -441,6 +441,9 @@ class Pharmacy
         $active = isset($input['active']) ? (int) ((string) $input['active'] === '1' || $input['active'] === true) : 0;
         $emoji = $this->clean($input['emoji'] ?? '💊', 16) ?: '💊';
         $imageUrl = $this->clean($input['image_url'] ?? '', 500);
+        if ($imageUrl !== '' && !preg_match('~^(https://[^\s]+|/CLINIBOX/public/assets/images/products/[A-Za-z0-9._-]+)$~', $imageUrl)) {
+            return ['status' => 422, 'data' => ['error' => 'Captura una URL segura para la foto del producto.']];
+        }
 
         if ($cost !== null && $cost !== false && $margin !== null && $margin !== false) {
             $price = round((float) $cost * (1 + (float) $margin / 100), 2);
@@ -464,7 +467,7 @@ class Pharmacy
         try {
             $this->db->beginTransaction();
             if ($id > 0) {
-                $find = $this->db->prepare('SELECT stock, sku, codigo_barras, costo, margen_porcentaje FROM productos WHERE id = :id FOR UPDATE');
+                $find = $this->db->prepare('SELECT stock, sku, codigo_barras, costo, margen_porcentaje, imagen_url FROM productos WHERE id = :id FOR UPDATE');
                 $find->execute(['id' => $id]);
                 $current = $find->fetch();
                 if (!$current) {
@@ -475,6 +478,7 @@ class Pharmacy
                     $barcode = (string) $current['codigo_barras'];
                 }
                 if ($sku === '') $sku = (string) ($current['sku'] ?? '');
+                if ($imageUrl === '') $imageUrl = (string) ($current['imagen_url'] ?? '');
                 if ($cost !== null && $margin !== null) $price = round($cost * (1 + $margin / 100), 2);
                 if (!$this->barcodeAvailable($barcode, $id)) {
                     $this->db->rollBack();

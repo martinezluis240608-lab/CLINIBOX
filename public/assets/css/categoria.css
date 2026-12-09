@@ -580,6 +580,8 @@
     padding: 12px;
     object-fit: contain;
 }
+.category-product-image > .product-photo-placeholder { position:relative; z-index:1; width:calc(100% - 24px); }
+.category-product-info,.category-product-info h3,.category-product-description { min-width:0; overflow-wrap:anywhere; }
 
 .category-favorite-button:hover {
 

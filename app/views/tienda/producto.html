@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>CliniBox | Producto</title>
-	<link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda.css?v=20261112.1">
+	<link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda.css?v=20261209.1">
 	<link rel="stylesheet" href="/CLINIBOX/public/assets/css/tienda-fisica.css?v=20261204.1">
 	<style>
 		.product-page { min-height: calc(100vh - 100px); padding: 38px 24px 70px; }
@@ -140,7 +140,7 @@
 					questionPanel.hidden = false;
 					questionForm.elements.product_id.value = String(product.id);
 					loadQuestions(product.id);
-					container.innerHTML = '<div class="product-image">' + (product.image_url ? '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '">' : '<span>' + escapeHtml(product.emoji || '💊') + '</span>') + '</div>' +
+					container.innerHTML = '<div class="product-image">' + (product.image_url ? '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '">' : '<span class="product-photo-placeholder">Foto no disponible</span>') + '</div>' +
 						'<div class="product-information"><small>' + escapeHtml(product.category || '') + '</small>' +
 						'<h1>' + escapeHtml(product.name) + '</h1>' +
 						'<div class="product-price">' + price.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) + '</div>' +

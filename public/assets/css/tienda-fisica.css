@@ -1,4 +1,5 @@
 .physical-store-shell .admin-sidebar { width: 288px; padding: 24px 16px 16px; }
+.physical-pos-product-photo{display:block;width:100%;height:104px;object-fit:contain;margin:0 0 10px;border-radius:8px;background:#f5f8fa}.physical-pos-product-card,.physical-pos-product-card>strong,.physical-pos-product-card>small{min-width:0;max-width:100%;overflow-wrap:anywhere}.physical-pos-product-card>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.physical-pos-product-card>.product-photo-placeholder{min-height:104px;margin-bottom:10px}
 .physical-store-shell .admin-main { margin-left: 288px; }
 .physical-store-shell .admin-content { width: min(100%, 1760px); max-width: none; }
 .physical-store-shell .admin-brand { margin-bottom: 28px; }
